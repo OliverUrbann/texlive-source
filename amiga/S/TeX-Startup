@@ -30,6 +30,9 @@ If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
       TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
       Delete T:tlinst-post QUIET >NIL:
     EndIf
+    If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
+      Echo "No LuaLaTeX format: LuaLaTeX needs 128 MB (pdflatex needs 64)."
+    EndIf
   Else
     Echo "No TeX packages installed yet: start Install-Packages in the TeX drawer,"
     Echo "or here:  tlinst install scheme-basic"

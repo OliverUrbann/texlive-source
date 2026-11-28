@@ -687,9 +687,14 @@ local function configure(force)
   copy_programs()
   if force or changed.formats then make_languages() end
   if force or changed.maps then make_pdftex_map() end
-  say("  file name database")
-  mktexlsr(DIST)
-  mktexlsr(VAR)
+  -- with --post, the mktexlsr program also runs afterwards: next to
+  -- tlinst's memory it hung on a 64 MB Amiga
+  local lsr_later = opt.post and opt.mktexlsr ~= "lua"
+  if not lsr_later then
+    say("  file name database")
+    mktexlsr(DIST)
+    mktexlsr(VAR)
+  end
   local do_formats = opt.formats and (force or changed.formats)
   local tool = J(DIST, "scripts/luaotfload/luaotfload-tool.lua")
   local do_fonts = opt.fontlist and (force or changed.fonts) and exists(tool)
@@ -698,15 +703,24 @@ local function configure(force)
     -- with 128 MB, building lualatex's format failed while tlinst still
     -- held its memory
     local t = { "; written by tlinst: formats and font list, run by tlunpack -sh" }
+    if lsr_later then
+      t[#t + 1] = 'Echo "  file name database"'
+      for _, d in ipairs({ DIST, VAR }) do
+        if isdir(d) then t[#t + 1] = quote(opt.mktexlsr) .. " " .. quote(d) .. " >NIL:" end
+      end
+    end
     if do_formats then
       t[#t + 1] = 'Echo "  formats (this takes a while)"'
       t[#t + 1] = "Execute " .. quote(J(R, "MakeFormats")) .. " " .. quote(R)
     end
     if do_fonts then
-      t[#t + 1] = 'Echo "  font list for LuaLaTeX (a while on a 68030)"'
-      t[#t + 1] = quote(J(BIN, "luahbtex")) .. " --luaonly " .. quote(tool) .. " --update"
+      -- without lualatex.fmt (less than 128 MB) the font list is useless
+      -- and takes ages: only if the format is there
+      local g = do_formats and ("?" .. J(VAR, "web2c/luahbtex/lualatex.fmt") .. " ") or ""
+      t[#t + 1] = g .. 'Echo "  font list for LuaLaTeX (a while on a 68030)"'
+      t[#t + 1] = g .. quote(J(BIN, "luahbtex")) .. " --luaonly " .. quote(tool) .. " --update"
     end
-    if do_formats or do_fonts then writefile(opt.post, table.concat(t, "\n") .. "\n") end
+    if lsr_later or do_formats or do_fonts then writefile(opt.post, table.concat(t, "\n") .. "\n") end
     return
   end
   if do_formats then

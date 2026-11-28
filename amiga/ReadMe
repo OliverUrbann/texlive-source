@@ -66,7 +66,7 @@ TeX in jeder Shell
     Execute TeX:S/TeX-Assigns
 
 Voraussetzungen
-  68020 oder besser, AmigaOS 3.x. Speicher: pdfLaTeX etwa 56 MB, LuaLaTeX
+  68020 oder besser, AmigaOS 3.x. Speicher: pdfLaTeX 64 MB, LuaLaTeX
   128 MB, mit großen Schriften 256 MB. Mitgeliefert wird
   ixemul.library 80.1 (in TeX/Libs, wird von der TeX-Shell gefunden).
   Liegt in LIBS: eine ältere ixemul.library, meldet die TeX-Shell das;
@@ -164,10 +164,20 @@ Wenig Speicher, "not enough memory"
   großen zusammenhängenden Speicherblock. Ist der Speicher nach einer
   Weile zerstückelt oder laufen viele andere Programme, bricht
   "lualatex.fmt" mit "not enough memory for buffer allocation" ab
-  (pdflatex ist davon nicht betroffen). Dann: Amiga neu starten, nichts
+  (pdflatex ist davon nicht betroffen). Mit weniger als 128 MB wird nur
+  pdflatex gebaut, LuaLaTeX bleibt außen vor. Dann: Amiga neu starten, nichts
   weiter laufen lassen, TeX-Shell öffnen und
     Execute TeX:MakeFormats TeX:
   Mit 256 MB passiert das kaum.
+
+"TeX capacity exceeded, sorry [main memory size=...]"
+  Damit pdfLaTeX mit 64 MB läuft, ist sein Arbeitsspeicher knapp
+  eingestellt. Große Dokumente (z. B. 100 Seiten mit TikZ/pgfplots)
+  brauchen mehr. In TeX/texmf.cnf die Zeile
+    extra_mem_top = 0
+  ändern: 1000000 sind 8 MB mehr (reicht für so eine Diss und geht noch
+  mit 64 MB), 2000000 sind 16 MB mehr (ab 128 MB). Speichern, pdflatex
+  nochmal starten. Formate neu bauen ist dafür nicht nötig.
 
 Speicher anpassen
   TeX/texmf.cnf. Nach Änderungen an main_memory, hash_extra, trie_size
@@ -244,7 +254,7 @@ TeX in every Shell
     Execute TeX:S/TeX-Assigns
 
 Requirements
-  68020 or better, AmigaOS 3.x. Memory: pdfLaTeX about 56 MB, LuaLaTeX
+  68020 or better, AmigaOS 3.x. Memory: pdfLaTeX 64 MB, LuaLaTeX
   128 MB, 256 MB with big fonts. ixemul.library 80.1 is included (in
   TeX/Libs, found by the TeX-Shell). If LIBS: holds an older
   ixemul.library, the TeX-Shell says so; then copy
@@ -337,10 +347,20 @@ Little memory, "not enough memory"
   128 MB are enough, but building the lualatex format needs one big
   piece of memory for a moment. When memory is fragmented after a while
   or many other programs run, "lualatex.fmt" stops with "not enough
-  memory for buffer allocation" (pdflatex is not affected). Then: reboot,
+  memory for buffer allocation" (pdflatex is not affected). With less
+  than 128 MB only pdflatex is built, LuaLaTeX is left out. Then: reboot,
   run nothing else, open the TeX-Shell and
     Execute TeX:MakeFormats TeX:
   With 256 MB this hardly happens.
+
+"TeX capacity exceeded, sorry [main memory size=...]"
+  So that pdfLaTeX runs with 64 MB, its working memory is set tight.
+  Big documents (e.g. 100 pages with TikZ/pgfplots) need more. In
+  TeX/texmf.cnf change the line
+    extra_mem_top = 0
+  1000000 is 8 MB more (enough for such a thesis, still fine with 64 MB),
+  2000000 is 16 MB more (from 128 MB). Save, run pdflatex again. No need
+  to rebuild the formats for this.
 
 Memory settings
   TeX/texmf.cnf. After changing main_memory, hash_extra, trie_size or

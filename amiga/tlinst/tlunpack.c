@@ -31,7 +31,7 @@
    small program runs them afterwards.  (An AmigaDOS script would do as
    well, but "Execute script >CON:..." does not send the output of the
    script's commands to the window.)  Lines starting with ";" are
-   skipped.  The exit code is the highest of the commands.
+   skipped; "?file command" runs command only if file exists.  The exit code is the highest of the commands.
 
    Exit code: 0 ok, 5 (WARN) checksum mismatch, 10 (ERROR) other errors.
    Plain C with stdio; no Amiga-specific code apart from path joining, so
@@ -442,10 +442,24 @@ main (int argc, char **argv)
       size_t l = strlen (line);
       while (l && (line[l - 1] == '\n' || line[l - 1] == '\r'))
         line[--l] = '\0';
+      char *cmd = line;
       if (l == 0 || line[0] == ';')
         continue;
+      if (line[0] == '?') {
+        /* "?file command": run command only if file exists */
+        char *sp = strchr (line, ' ');
+        FILE *t;
+        if (!sp)
+          continue;
+        *sp = '\0';
+        t = fopen (line + 1, "rb");
+        if (!t)
+          continue;
+        fclose (t);
+        cmd = sp + 1;
+      }
       fflush (stdout);
-      n = run_line (line);
+      n = run_line (cmd);
       if (n > worst)
         worst = n;
     }

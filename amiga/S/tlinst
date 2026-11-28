@@ -13,16 +13,16 @@ Set tlinstrc $RC
 If EXISTS T:tlinst-post
   TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
   Delete T:tlinst-post QUIET >NIL:
-  If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
-    Set tlinstrc 5
-  EndIf
   If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
     Set tlinstrc 5
-  EndIf
-  If $tlinstrc EQ 5
-    Echo "  A format was not built. With little memory (*"not enough memory*"):"
-    Echo "  reboot, run nothing else, open the TeX-Shell and type:"
+    Echo "  The pdfLaTeX format was not built. With little memory (*"not enough"
+    Echo "  memory*"): reboot, run nothing else, open the TeX-Shell and type:"
     Echo "    Execute TeX:MakeFormats TeX:"
+  Else
+    If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
+      Echo "  pdfLaTeX is ready, LuaLaTeX isn't: it needs 128 MB. If you have that"
+      Echo "  much: reboot, run nothing else, then Execute TeX:MakeFormats TeX:"
+    EndIf
   EndIf
 EndIf
 Quit $tlinstrc

@@ -400,12 +400,14 @@
          "Danach werden die Formate und die Schriftenliste für lualatex gebaut: "
          "auf einem flotten Amiga ein paar Minuten, mit allen Zusatzschriften "
          "eher eine Nacht.\n\n"
-         "Mit 128 MB RAM nebenher wenig laufen lassen. Geht was schief, das "
+         "Nebenher wenig laufen lassen. pdfLaTeX braucht 64 MB, LuaLaTeX 128 MB. "
+         "Geht was schief, das "
          "Skript einfach nochmal starten.")
     (cat "Here we go! A window shows the progress.\n\n"
          "Afterwards the formats and lualatex's font list are built: a few "
          "minutes on a quick Amiga, more like a night with all extra fonts.\n\n"
-         "With 128 MB RAM run little else meanwhile. If something goes wrong, "
+         "Run little else meanwhile. pdfLaTeX needs 64 MB, LuaLaTeX 128 MB. "
+         "If something goes wrong, "
          "just start this script again.")))
 
 ; the list goes into a file: AmigaDOS takes no long command lines
@@ -433,8 +435,8 @@
     (delete "T:tlinst-post" (safe))))
 
 (set #fmt 1)
+(if (not (exists "TeX:texmf-var/web2c/luahbtex/lualatex.fmt")) (set #fmt 2))
 (if (not (exists "TeX:texmf-var/web2c/pdftex/pdflatex.fmt")) (set #fmt 0))
-(if (not (exists "TeX:texmf-var/web2c/luahbtex/lualatex.fmt")) (set #fmt 0))
 
 (if (> #rc 0)
   (message
@@ -457,6 +459,19 @@
       (cat "A format was not built - usually memory was too tight or too "
            "fragmented (\"not enough memory\").\n\n"
            "Reboot, run nothing else, open the TeX-Shell and type:\n"
+           "Execute TeX:MakeFormats TeX:"))))
+
+(if (= #fmt 2)
+  (message
+    (if #de
+      (cat "pdfLaTeX ist startklar, LuaLaTeX aber nicht: das braucht 128 MB.\n\n"
+           "Hast du so viel, war der Speicher nur zerstückelt. Dann: Amiga neu "
+           "starten, nichts anderes laufen lassen, TeX-Shell öffnen und "
+           "eintippen:\n"
+           "Execute TeX:MakeFormats TeX:")
+      (cat "pdfLaTeX is ready, LuaLaTeX isn't: it needs 128 MB.\n\n"
+           "If you have that much, memory was just fragmented. Then: reboot, "
+           "run nothing else, open the TeX-Shell and type:\n"
            "Execute TeX:MakeFormats TeX:"))))
 
 (exit

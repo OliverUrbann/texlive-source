@@ -248,11 +248,27 @@ Building the LaTeX format took about 20 minutes on the emulated 68030
 without JIT, a one-page LaTeX document about 15 seconds.
 
 TeX Live's default array sizes allocate well over 100 MB. `amiga/texmf.cnf`
-reduces them to about 56 MB for pdfTeX: `main_memory` 3 million words
-(fixed in the format) plus `extra_mem_top` 2 million words, which is
-added at run time for one-word nodes, i.e. tokens (`extra_mem_bot`, the
-other part, holds boxes and glue and did not help). A 100-page thesis with TikZ and pgfplots needed 3.5
-million. The largest item is `main_memory`:
+reduces them to about 40 MB for pdfTeX, so that it runs on a 64 MB
+Amiga: `main_memory` 3 million words (fixed in the format) and
+`extra_mem_top` 0. `extra_mem_top` is added at run time for one-word
+nodes, i.e. tokens (`extra_mem_bot`, the other part, holds boxes and glue
+and did not help), so users can raise it without rebuilding the formats.
+A 100-page thesis with TikZ and pgfplots needed 3.57 million; with
+`extra_mem_top = 1000000` it built in 64 MB, with 2000000 pdfTeX died
+silently while loading the font map (out of memory).
+
+Building the formats needs more than running them: INITEX allocates the
+hyphenation trie with `trie_size` entries of about 28 bytes. 1.1 million
+(all languages) did not fit next to the rest in 64 MB, so the default is
+600000; English plus the European languages use 370000 (pdflatex.fmt).
+pdftex.fmt (plain, with e-TeX's language.def) needs more than 600000 for
+the European languages and is then not built; pdflatex is not affected.
+
+With `--post`, tlinst writes mktexlsr, MakeFormats and the font list into
+a command file that `tlunpack -sh` runs after tlinst has ended: next to
+tlinst's memory, lualatex.fmt failed with 128 MB and mktexlsr hung with
+64 MB. Lines `?file command` run only if file exists (the font list only
+if lualatex.fmt was built). The largest item is `main_memory`:
 the LaTeX kernel's Unicode tables need about 2 million words while the
 format is built, and that high-water mark stays in the format. Plain TeX
 needs far less; lower the values there if RAM is short.
