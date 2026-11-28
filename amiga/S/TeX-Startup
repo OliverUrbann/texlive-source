@@ -25,7 +25,11 @@ EndIf
 If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
   If EXISTS TeX:texmf-dist/tex/latex/base/latex.ltx
     Echo "First start: building the formats (minutes on a fast Amiga, more on a 68030) ..."
-    tlinst config
+    TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua --post T:tlinst-post config
+    If EXISTS T:tlinst-post
+      TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
+      Delete T:tlinst-post QUIET >NIL:
+    EndIf
   Else
     Echo "No TeX packages installed yet: start Install-Packages in the TeX drawer,"
     Echo "or here:  tlinst install scheme-basic"

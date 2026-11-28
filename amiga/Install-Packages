@@ -416,23 +416,48 @@
   (safe))
 
 (working (if #de "Installiere TeX-Live-Pakete ..." "Installing TeX Live packages ..."))
+; first tlinst (unpack/download, file lists, ls-R), then the heavy part
+; (formats, font list) in a small separate program, after tlinst has
+; given back its memory
+(if (exists "T:tlinst-post") (delete "T:tlinst-post" (safe)))
 (set #rc
   (run
     (cat "TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua" #repo
+         " --post T:tlinst-post --log T:TeX-Install.log"
          " --list T:TeX-Packages " (if (= #how 0) "bundle" "install")
-         " >\"CON:0/20/640/220/TeX Live/AUTO/WAIT/CLOSE\"")))
+         " >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")))
+(if (exists "T:tlinst-post")
+  (
+    (working (if #de "Baue Formate und Schriftenliste ..." "Building formats and font list ..."))
+    (run "TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")
+    (delete "T:tlinst-post" (safe))))
+
+(set #fmt 1)
+(if (not (exists "TeX:texmf-var/web2c/pdftex/pdflatex.fmt")) (set #fmt 0))
+(if (not (exists "TeX:texmf-var/web2c/luahbtex/lualatex.fmt")) (set #fmt 0))
 
 (if (> #rc 0)
   (message
     (if #de
-      (cat "Hoppla, nicht alles hat geklappt (Fehlercode " #rc "). Im Fenster "
-           "steht, was fehlt. Skript nochmal starten, dann wird's nachgeholt.\n\n"
-           "Stand da \"not enough memory\" beim lualatex-Format: Amiga neu "
-           "starten, TeX-Shell öffnen, Execute TeX:MakeFormats TeX:")
-      (cat "Oops, not everything worked (return code " #rc "). The window says "
-           "what's missing. Start this script again and it'll catch up.\n\n"
-           "Did it say \"not enough memory\" at the lualatex format: reboot, "
-           "open the TeX-Shell, Execute TeX:MakeFormats TeX:"))))
+      (cat "Hoppla, nicht alles hat geklappt (Fehlercode " #rc "). Was fehlt, "
+           "steht im Protokoll T:TeX-Install.log (anschauen z. B. mit More). "
+           "Skript nochmal starten, dann wird's nachgeholt.")
+      (cat "Oops, not everything worked (return code " #rc "). What's missing "
+           "is in the log T:TeX-Install.log (look at it e.g. with More). Start "
+           "this script again and it'll catch up."))))
+
+(if (= #fmt 0)
+  (message
+    (if #de
+      (cat "Ein Format wurde nicht gebaut - meist war der Speicher zu knapp oder "
+           "zu zerstückelt (\"not enough memory\").\n\n"
+           "Amiga neu starten, nichts anderes laufen lassen, TeX-Shell öffnen und "
+           "eintippen:\n"
+           "Execute TeX:MakeFormats TeX:")
+      (cat "A format was not built - usually memory was too tight or too "
+           "fragmented (\"not enough memory\").\n\n"
+           "Reboot, run nothing else, open the TeX-Shell and type:\n"
+           "Execute TeX:MakeFormats TeX:"))))
 
 (exit
   (if #de

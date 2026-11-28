@@ -1,0 +1,28 @@
+.key ARGS/F
+.bra {
+.ket }
+; tlinst: install and remove TeX Live packages (TeX:tlpkg/tlinst.lua).
+; A script, not an alias: tlinst writes the heavy work (formats, font
+; list) into T:tlinst-post, and tlunpack -sh runs it after the Lua process
+; has ended and given back its memory (with 128 MB, lualatex's format
+; could not be built inside it).
+FailAt 21
+Delete T:tlinst-post QUIET >NIL:
+TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua --post T:tlinst-post --log T:TeX-Install.log {ARGS}
+Set tlinstrc $RC
+If EXISTS T:tlinst-post
+  TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
+  Delete T:tlinst-post QUIET >NIL:
+  If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
+    Set tlinstrc 5
+  EndIf
+  If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
+    Set tlinstrc 5
+  EndIf
+  If $tlinstrc EQ 5
+    Echo "  A format was not built. With little memory (*"not enough memory*"):"
+    Echo "  reboot, run nothing else, open the TeX-Shell and type:"
+    Echo "    Execute TeX:MakeFormats TeX:"
+  EndIf
+EndIf
+Quit $tlinstrc

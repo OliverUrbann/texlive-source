@@ -53,7 +53,7 @@ python3 "$src/amiga/mkicon.py" "$pkg/Install-Packages.info" Installer \
 echo "== TeX-Shell, scripts, documentation"
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/TeX-Shell" >"$pkg/TeX-Shell"
 python3 "$src/amiga/mkicon.py" "$pkg/TeX-Shell.info"
-for f in TeX-Startup TeX-Assigns; do
+for f in TeX-Startup TeX-Assigns tlinst; do
 	iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/S/$f" >"$pkg/S/$f"
 done
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/MakeFormats" >"$pkg/MakeFormats"

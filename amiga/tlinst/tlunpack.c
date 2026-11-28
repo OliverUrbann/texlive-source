@@ -11,6 +11,8 @@
    usage: tlunpack [-c sha512] [-l listfile] [-d destdir] [-x prefix]
                    file.tar.xz
           tlunpack -s file          print the SHA-512 of a file
+          tlunpack -sh file         run the command lines in file, one after
+                                    the other (see below)
 
      -c sha512   expected SHA-512 (hex, as in texlive.tlpdb); unpack only
                  if it matches
@@ -22,6 +24,14 @@
                  tlmgr's own files)
      -p          show the progress (a line every 1000 files), for big
                  archives
+
+   -sh: tlinst writes the heavy work after an installation (building the
+   formats, LuaLaTeX's font list) as command lines into a file instead of
+   running it while its Lua process still holds a lot of memory; this
+   small program runs them afterwards.  (An AmigaDOS script would do as
+   well, but "Execute script >CON:..." does not send the output of the
+   script's commands to the window.)  Lines starting with ";" are
+   skipped.  The exit code is the highest of the commands.
 
    Exit code: 0 ok, 5 (WARN) checksum mismatch, 10 (ERROR) other errors.
    Plain C with stdio; no Amiga-specific code apart from path joining, so
@@ -394,12 +404,54 @@ usage (void)
   exit (RC_ERROR);
 }
 
+#ifdef __amigaos__
+/* ixemul's system() wants /bin/sh; run the line through the user's shell
+   like kpathsea's amiga.c does */
+#define timeval amiga_ndk_timeval   /* NDK's timer.h vs. ixemul */
+#include <proto/dos.h>
+#include <dos/dostags.h>
+#undef timeval
+static int
+run_line (const char *line)
+{
+  return SystemTags ((STRPTR) line, SYS_UserShell, TRUE,
+                     NP_StackSize, 262144, TAG_DONE);
+}
+#else
+static int
+run_line (const char *line)
+{
+  return system (line);
+}
+#endif
+
 int
 main (int argc, char **argv)
 {
   const char *check = NULL, *listname = NULL, *file = NULL;
   FILE *list = NULL;
   int i, n;
+
+  if (argc == 3 && strcmp (argv[1], "-sh") == 0) {
+    char line[4096];
+    int worst = 0;
+    FILE *f = fopen (argv[2], "r");
+    if (!f)
+      fail ("cannot open %s", argv[2]);
+    while (fgets (line, sizeof line, f)) {
+      size_t l = strlen (line);
+      while (l && (line[l - 1] == '\n' || line[l - 1] == '\r'))
+        line[--l] = '\0';
+      if (l == 0 || line[0] == ';')
+        continue;
+      fflush (stdout);
+      n = run_line (line);
+      if (n > worst)
+        worst = n;
+    }
+    fclose (f);
+    return worst > RC_ERROR ? RC_ERROR : worst;
+  }
 
   for (i = 1; i < argc; i++) {
     if (strcmp (argv[i], "-s") == 0 && i + 1 < argc) {

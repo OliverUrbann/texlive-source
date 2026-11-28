@@ -26,6 +26,11 @@
 --   --no-formats        do not build formats
 --   --no-fontlist       do not update LuaLaTeX's font list
 --   --no-config         no configuration at all (for building bundles)
+--   --log FILE          write the messages into FILE as well
+--   --post FILE         do not build formats and font list here, but write
+--                       the AmigaDOS commands for it to FILE, to run after
+--                       tlinst has ended and given back its memory (the
+--                       script TeX:S/tlinst does that)
 --   --list FILE         read more names from FILE, one per line (for
 --                       install also several on a line): AmigaDOS command
 --                       lines are limited to about 500 characters
@@ -69,15 +74,23 @@ local function mkdirs(p)               -- create p and its parents
   return isdir(p)
 end
 
+local logf                             -- the --log file
+
 -- on stdout as well: started from the Installer, only stdout has a
 -- window
 local function die(msg)
   io.stdout:write("tlinst: ", msg, "\n")
   io.stdout:flush()
+  if logf then logf:write("tlinst: ", msg, "\n"); logf:close() end
   os.exit(10)
 end
 
-local function say(...) io.write(...); io.write("\n"); io.flush() end
+-- output, and the same into the log file (--log), so that it can be
+-- read after the window has closed
+local function say(...)
+  io.write(...); io.write("\n"); io.flush()
+  if logf then logf:write(...); logf:write("\n"); logf:flush() end
+end
 
 local function mb(n) return string.format("%.1f MB", n / 1048576) end
 
@@ -127,6 +140,10 @@ do
     elseif a == "--no-formats" then opt.formats = false
     elseif a == "--no-fontlist" then opt.fontlist = false
     elseif a == "--no-config" then opt.noconfig = true
+    elseif a == "--post" then opt.post = val()
+    elseif a == "--log" then
+      opt.log = val()
+      logf = io.open(opt.log, "w")
     elseif a == "--version" then say("tlinst ", VERSION); os.exit(0)
     elseif a:sub(1, 2) == "--" then die("unknown option " .. a)
     elseif not cmd then cmd = a
@@ -673,7 +690,26 @@ local function configure(force)
   say("  file name database")
   mktexlsr(DIST)
   mktexlsr(VAR)
-  if opt.formats and (force or changed.formats) then
+  local do_formats = opt.formats and (force or changed.formats)
+  local tool = J(DIST, "scripts/luaotfload/luaotfload-tool.lua")
+  local do_fonts = opt.fontlist and (force or changed.fonts) and exists(tool)
+  if opt.post then
+    -- the heavy part runs after this Lua process has ended (tlunpack -sh):
+    -- with 128 MB, building lualatex's format failed while tlinst still
+    -- held its memory
+    local t = { "; written by tlinst: formats and font list, run by tlunpack -sh" }
+    if do_formats then
+      t[#t + 1] = 'Echo "  formats (this takes a while)"'
+      t[#t + 1] = "Execute " .. quote(J(R, "MakeFormats")) .. " " .. quote(R)
+    end
+    if do_fonts then
+      t[#t + 1] = 'Echo "  font list for LuaLaTeX (a while on a 68030)"'
+      t[#t + 1] = quote(J(BIN, "luahbtex")) .. " --luaonly " .. quote(tool) .. " --update"
+    end
+    if do_formats or do_fonts then writefile(opt.post, table.concat(t, "\n") .. "\n") end
+    return
+  end
+  if do_formats then
     say("  formats (this takes a while)")
     run("Execute " .. quote(J(R, "MakeFormats")) .. " " .. quote(R))
     local missing = {}
@@ -687,12 +723,9 @@ local function configure(force)
       say("  open the TeX-Shell and type:  Execute TeX:MakeFormats TeX:")
     end
   end
-  if opt.fontlist and (force or changed.fonts) then
-    local tool = J(DIST, "scripts/luaotfload/luaotfload-tool.lua")
-    if exists(tool) then
-      say("  font list for LuaLaTeX (a while on a 68030)")
-      run(quote(J(BIN, "luahbtex")) .. " --luaonly " .. quote(tool) .. " --update")
-    end
+  if do_fonts then
+    say("  font list for LuaLaTeX (a while on a 68030)")
+    run(quote(J(BIN, "luahbtex")) .. " --luaonly " .. quote(tool) .. " --update")
   end
 end
 
