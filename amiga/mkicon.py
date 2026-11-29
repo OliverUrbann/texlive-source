@@ -111,10 +111,10 @@ def string(s):
 def main(out, tool=None, tooltypes=None):
     if not tool:
         tool = "C:IconX"
-        # WINDOW=NIL: kept IconX from starting the script on real
-        # Workbenches; AUTO opens the window only if the script says
-        # something (an error), CLOSE gives it a close gadget
-        tooltypes = ["WINDOW=CON:0/40/640/120/TeX-Shell/AUTO/CLOSE/WAIT", "DELAY=0"]
+        # no WINDOW tool type: with WINDOW=NIL: IconX did not start the
+        # script on a real Workbench, and its own window stays closed as
+        # long as the script prints nothing
+        tooltypes = ["DELAY=0"]
     gadget = struct.pack(
         ">LhhHHHHHLLLLLHL",
         0,              # NextGadget
