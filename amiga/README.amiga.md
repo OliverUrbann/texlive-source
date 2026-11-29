@@ -158,7 +158,7 @@ some MB a few seconds.
 `amiga/mkpackage.sh` puts the drawer together: the programs from
 `build.sh`, a texmf tree taken from a list of files (a TeX Live
 installation or the files of Debian/Ubuntu texlive packages), ixemul,
-`TeX-Shell` with its icon (drawn by `amiga/mkicon.py`) and the `ReadMe`.
+`TeX-Shell` with its icon and the `ReadMe`. `amiga/mkicons.py` makes the icons from the templates in `amiga/icons` (MagicWB drawer and plate by Martin Huttenloher with the TeX logo; the Installer icon, whose OS 3.5 colour image it also converts to a 3-plane image for OS 3.0/3.1).
 The released package has the complete texmf tree of TeX Live 2023 as
 packaged by Ubuntu 24.04: all packages that `texlive-full` depends on,
 without the `-doc` packages and the programs, plus the font packages that
@@ -346,7 +346,7 @@ Everything is inside `#if defined (__ixemul__)`.
 - `amiga/tlinst/`, `amiga/Install-Packages`, `amiga/mkcore.sh` (new):
   the package installer, see above.
 - `amiga/mktexlsr.c`, `amiga/MakeFormats`, `amiga/TeX-Shell`, `amiga/S/`,
-  `amiga/mkpackage.sh`, `amiga/mkicon.py`, `amiga/ReadMe`,
+  `amiga/mkpackage.sh`, `amiga/mkicons.py`, `amiga/ReadMe`,
   `amiga/texmf.cnf`, `amiga/build.sh`, `amiga/tests/mathtest.c` (new).
 
 kpathsea's old `#ifdef AMIGA` code (SAS/C, native Amiga paths) is still

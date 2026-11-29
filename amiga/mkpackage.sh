@@ -93,7 +93,8 @@ cp "$ixemul/ixemul.library" "$ixemul/ixnet.library" "$pkg/Libs/"
 echo "== TeX-Shell"
 # AmigaDOS files in ISO-8859-1
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/TeX-Shell" >"$pkg/TeX-Shell"
-python3 "$src/amiga/mkicon.py" "$pkg/TeX-Shell.info"
+python3 "$src/amiga/mkicons.py" "$src/amiga/icons" "$pkg"
+mv "$pkg/TeX.info" "$pkg/../TeX.info"
 mkdir -p "$pkg/S" "$pkg/texmf-local"
 # a file, so that its ls-R is not empty (kpathsea warns about an empty one)
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/texmf-local-ReadMe" >"$pkg/texmf-local/ReadMe"

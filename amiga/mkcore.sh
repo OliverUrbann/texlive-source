@@ -47,12 +47,12 @@ cp "$ixemul/ixemul.library" "$ixemul/ixnet.library" "$pkg/Libs/"
 echo "== installer"
 cp "$src/amiga/tlinst/tlinst.lua" "$src/amiga/tlinst/tlnet.lua" "$idx" "$pkg/tlpkg/"
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/Install-Packages" >"$pkg/Install-Packages"
-python3 "$src/amiga/mkicon.py" "$pkg/Install-Packages.info" Installer \
-	"SCRIPT=Install-Packages" "APPNAME=TeX Live" "MINUSER=AVERAGE"
 
 echo "== TeX-Shell, scripts, documentation"
 iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/TeX-Shell" >"$pkg/TeX-Shell"
-python3 "$src/amiga/mkicon.py" "$pkg/TeX-Shell.info"
+# icons: drawer (next to the TeX drawer), TeX-Shell, Installer
+python3 "$src/amiga/mkicons.py" "$src/amiga/icons" "$pkg"
+mv "$pkg/TeX.info" "$pkg/../TeX.info"
 for f in TeX-Startup TeX-Assigns tlinst; do
 	iconv -f UTF-8 -t ISO-8859-1 "$src/amiga/S/$f" >"$pkg/S/$f"
 done
