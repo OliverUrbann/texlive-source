@@ -36,7 +36,7 @@ package: `luahbtex` does all it does.
 ## Status
 
 Tested in FS-UAE (A1200, 68030/68882, Kickstart 3.1, ixemul 80.1), with
-64 MB for pdfTeX and 128 MB for LuaTeX. Not yet tested on real hardware.
+16 to 256 MB (see the memory tiers below). Not yet tested on real hardware.
 The final test run was made without the emulator's JIT compiler: with JIT,
 FS-UAE now and then loses the FPU control register, and programs then
 print wrong numbers or hang. That is the emulator, not the port.
@@ -248,21 +248,30 @@ Building the LaTeX format took about 20 minutes on the emulated 68030
 without JIT, a one-page LaTeX document about 15 seconds.
 
 TeX Live's default array sizes allocate well over 100 MB. `amiga/texmf.cnf`
-reduces them to about 40 MB for pdfTeX, so that it runs on a 64 MB
-Amiga: `main_memory` 3 million words (fixed in the format) and
-`extra_mem_top` 0. `extra_mem_top` is added at run time for one-word
-nodes, i.e. tokens (`extra_mem_bot`, the other part, holds boxes and glue
-and did not help), so users can raise it without rebuilding the formats.
-A 100-page thesis with TikZ and pgfplots needed 3.57 million; with
-`extra_mem_top = 1000000` it built in 64 MB, with 2000000 pdfTeX died
-silently while loading the font map (out of memory).
+has a part between `% >>> memory` and `% <<< memory` that `tlunpack -mem
+<tier> TeX:texmf.cnf` rewrites for 16, 32, 64, 128 or 256 MB (`auto`:
+`AvailMem(MEMF_TOTAL)`; it also sets the global variables `TeXRAM` and
+`TeXMemory` for the Installer). The first start of the TeX-Shell detects
+the tier while the part still says `unset`, the Installer asks, and `tlinst
+memory <tier>` changes it and rebuilds the formats. Measured in FS-UAE
+(68030, Workbench running):
 
-Building the formats needs more than running them: INITEX allocates the
-hyphenation trie with `trie_size` entries of about 28 bytes. 1.1 million
-(all languages) did not fit next to the rest in 64 MB, so the default is
-600000; English plus the European languages use 370000 (pdflatex.fmt).
-pdftex.fmt (plain, with e-TeX's language.def) needs more than 600000 for
-the European languages and is then not built; pdflatex is not affected.
+| tier | main_memory | font_mem_size | pool_size | trie_size | what works |
+|---|---|---|---|---|---|
+| 16 MB | 460000 | 640000 | 800000 | 30000 | LaTeX format (needs 435000 words), 10-page article |
+| 32 MB | 1500000 | 800000 | 1200000 | 100000 | papers with hyperref, siunitx, listings (880000 words) |
+| 64 MB | 3000000 | 1500000 | 2000000 | 600000 | European languages; 100-page thesis with `extra_mem_top` 1000000 (3.57 million words) |
+| 128 MB | 3000000 (+2000000 at run time) | 2000000 | 2000000 | 1100000 | LuaLaTeX, all languages |
+| 256 MB | 5000000 (+2000000) | 4000000 | 4000000 | 1100000 | Chinese/Japanese/Korean |
+
+`extra_mem_top` is added at run time for one-word nodes, i.e. tokens, so
+users can raise it in texmf.cnf without rebuilding the formats (set as an
+environment variable it was not picked up in a test; the cnf file works).
+INITEX allocates the hyphenation trie with `trie_size` entries: English
+plus the European languages (370000 used) did not fit in 32 MB, all
+languages (1100000) not in 64 MB. pdftex.fmt (plain, with e-TeX's
+language.def) needs more than 600000 for the European languages and is
+then not built; pdflatex is not affected.
 
 With `--post`, tlinst writes mktexlsr, MakeFormats and the font list into
 a command file that `tlunpack -sh` runs after tlinst has ended: next to

@@ -6,7 +6,7 @@ Version:      2025.1
 Architecture: m68k-amigaos >= 3.0
 Distribution: Aminet
 Kurz:         TeX Live 2025: LaTeX, pdfTeX, LuaTeX
-Requires:     68020+, 64 MB RAM (128 MB for LuaLaTeX)
+Requires:     68020+, 16 MB RAM (more for packages, 128 MB for LuaLaTeX)
 
 =========================================================================
  English
@@ -45,13 +45,15 @@ Programs
 Requirements
   68020 or better (68030+ recommended, a Vampire or an emulator with JIT
   is comfortable), AmigaOS 3.0 or later.
-  Memory: 64 MB for pdflatex, 128 MB for lualatex, 256 MB for
-  Chinese/Japanese/Korean or several scripts in one document. With 128 MB,
-  build the formats with little else running: building lualatex's format
-  needs one big piece of memory (if it stops with "not enough memory",
-  reboot and run "Execute TeX:MakeFormats TeX:" in the TeX-Shell).
-  With 64 MB pdflatex is set up for normal documents; for big ones raise
-  extra_mem_top in TeX/texmf.cnf (see TeX/ReadMe).
+  Memory: TeX's settings are matched to the Amiga automatically (the
+  Installer asks):
+    16 MB   LaTeX for small documents, English hyphenation
+    32 MB   plus the Paper packages and fonts
+    64 MB   plus European languages and big documents
+    128 MB  plus LuaLaTeX and all languages
+    256 MB  plus Chinese, Japanese, Korean
+  For very big documents raise extra_mem_top in TeX/texmf.cnf (see
+  TeX/ReadMe).
   Disk: about 110 MB for this archive unpacked; Paper adds about 600 MB.
   ixemul.library 80.1 is included (in TeX/Libs; nothing is copied into
   the system).
@@ -127,14 +129,15 @@ Programme
 Voraussetzungen
   68020 oder besser (68030+ empfohlen, angenehm mit Vampire oder einem
   Emulator mit JIT), AmigaOS 3.0 oder neuer.
-  Speicher: 64 MB fuer pdflatex, 128 MB fuer lualatex, 256 MB
-  fuer Chinesisch/Japanisch/Koreanisch oder mehrere Schriftsysteme in
-  einem Dokument. Mit 128 MB die Formate bauen, waehrend wenig anderes
-  laeuft: das lualatex-Format braucht dabei einen grossen Speicherblock
-  (bricht es mit "not enough memory" ab: neu starten und in der
-  TeX-Shell "Execute TeX:MakeFormats TeX:").
-  Mit 64 MB ist pdflatex fuer normale Dokumente eingerichtet; fuer grosse
-  in TeX/texmf.cnf extra_mem_top erhoehen (siehe TeX/ReadMe).
+  Speicher: TeX wird automatisch auf den Amiga eingestellt (der
+  Installer fragt nach):
+    16 MB   LaTeX fuer kleine Dokumente, Silbentrennung Englisch
+    32 MB   dazu die Paper-Pakete und Schriften
+    64 MB   dazu europaeische Sprachen und grosse Arbeiten
+    128 MB  dazu LuaLaTeX und alle Sprachen
+    256 MB  dazu Chinesisch, Japanisch, Koreanisch
+  Fuer sehr grosse Dokumente in TeX/texmf.cnf extra_mem_top erhoehen
+  (siehe TeX/ReadMe).
   Platte: etwa 110 MB fuer dieses Archiv ausgepackt; Paper braucht etwa
   600 MB mehr.
   ixemul.library 80.1 liegt bei (in TeX/Libs; es wird nichts ins System

@@ -7,36 +7,50 @@ TeX:bin/m68k-amigaos/mktexlsr --if-changed TeX:texmf-local
 If WARN
   Set TeXFontList update
 EndIf
+; no formats yet: packages came with the archive (build them now), or
+; none are installed.  First the memory settings, unless the Installer
+; set them already ("memory: unset" in TeX:texmf.cnf).
+If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
+  If EXISTS TeX:texmf-dist/tex/latex/base/latex.ltx
+    Search TeX:texmf.cnf "memory: unset" QUIET >NIL:
+    If NOT WARN
+      TeX:bin/m68k-amigaos/tlunpack -mem auto TeX:texmf.cnf >NIL:
+    EndIf
+    Echo "First start: building the formats (minutes on a fast Amiga, more on a 68030) ..."
+    If NOT EXISTS TeX:bin/m68k-amigaos/pdflatex
+      Copy TeX:bin/m68k-amigaos/pdftex TO TeX:bin/m68k-amigaos/pdflatex CLONE QUIET
+    EndIf
+    If NOT EXISTS TeX:bin/m68k-amigaos/lualatex
+      Copy TeX:bin/m68k-amigaos/luahbtex TO TeX:bin/m68k-amigaos/lualatex CLONE QUIET
+    EndIf
+    Execute TeX:MakeFormats TeX:
+    If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
+      Echo "The pdfLaTeX format was not built: too little memory? Reboot, run"
+      Echo "nothing else, open the TeX-Shell again. See TeX:ReadMe."
+    EndIf
+    If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
+      Echo "No LuaLaTeX format: LuaLaTeX needs 128 MB."
+    EndIf
+  Else
+    Echo "No TeX packages installed yet: start Install-Packages in the TeX drawer,"
+    Echo "or here:  tlinst install scheme-basic"
+  EndIf
+EndIf
 ; LuaLaTeX's font list: built once, and again after changes in texmf-local
-; (tlinst updates it itself after installing fonts)
+; (tlinst updates it itself after installing fonts); only with LuaLaTeX
 If NOT EXISTS TeX:texmf-var/luatex-cache/generic/names/luaotfload-names.lua.gz
   Set TeXFontList update
 EndIf
 If NOT EXISTS TeX:texmf-dist/scripts/luaotfload/luaotfload-tool.lua
   UnSet TeXFontList
 EndIf
+If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
+  UnSet TeXFontList
+EndIf
 If "$TeXFontList" EQ "update"
   Echo "Updating the font list for LuaLaTeX (a minute on a fast Amiga, more on a 68030) ..."
   TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:texmf-dist/scripts/luaotfload/luaotfload-tool.lua --update >NIL:
   UnSet TeXFontList
-EndIf
-; no formats yet: packages came with the archive (build them now), or
-; none are installed
-If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
-  If EXISTS TeX:texmf-dist/tex/latex/base/latex.ltx
-    Echo "First start: building the formats (minutes on a fast Amiga, more on a 68030) ..."
-    TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua --post T:tlinst-post config
-    If EXISTS T:tlinst-post
-      TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
-      Delete T:tlinst-post QUIET >NIL:
-    EndIf
-    If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
-      Echo "No LuaLaTeX format: LuaLaTeX needs 128 MB (pdflatex needs 64)."
-    EndIf
-  Else
-    Echo "No TeX packages installed yet: start Install-Packages in the TeX drawer,"
-    Echo "or here:  tlinst install scheme-basic"
-  EndIf
 EndIf
 Echo "TeX Live for AmigaOS 3:  pdflatex  lualatex  bibtex  makeindex  tex"
 Echo "More packages:  tlinst install <name>   Documents can be anywhere; CD there first."

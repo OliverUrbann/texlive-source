@@ -4,35 +4,33 @@
 % next to bin/ and texmf-dist/.  kpathsea reads it before
 % texmf-dist/web2c/texmf.cnf, and the first value found wins.
 %
-% TeX Live's defaults allocate well over 100 MB at startup.  The values
-% below let pdfLaTeX start with about 40 MB, so it runs on a 64 MB
-% Amiga.  After changing main_memory, hash_extra, trie_size or hyph_size
-% the formats must be rebuilt.
+% TeX Live's defaults allocate well over 100 MB at startup.  The part
+% between ">>> memory" and "<<< memory" holds smaller sizes, matched to
+% the Amiga's memory (16, 32, 64, 128 or 256 MB).  The Installer, the
+% first start of the TeX-Shell ("unset": detected automatically) and
+% "tlinst memory <MB>" write it.
 %
 % "TeX capacity exceeded, sorry [main memory size=...]": raise
-% extra_mem_top, e.g. to 2000000 (16 MB more), save, run pdflatex again.
-% No format rebuild needed.
+% extra_mem_top, e.g. by 1000000 (8 MB), save, run pdflatex again.  No
+% format rebuild needed.  After changing main_memory, hash_extra or
+% trie_size the formats must be rebuilt.
 
-main_memory = 3000000     % words of 8 bytes: 24 MB; building the LaTeX
-                          % format needs about 2000000
-extra_mem_top = 0         % more main memory at run time, words of 8
-                          % bytes: 1000000 = 8 MB (enough for a 100-page
-                          % thesis with TikZ/pgfplots, fits in 64 MB),
-                          % 2000000 = 16 MB (from 128 MB)
+% >>> memory: unset (64 MB values until the first start).
+main_memory = 3000000
+extra_mem_top = 0
 extra_mem_bot = 0
-font_mem_size = 1500000   % words of 4 bytes: 6 MB
-font_max = 2000
-hash_extra = 100000
+font_mem_size = 1500000
 pool_size = 2000000
-string_vacancies = 90000
 max_strings = 150000
-pool_free = 47500
+hash_extra = 100000
 buf_size = 200000
-trie_size = 600000        % hyphenation patterns; only building the formats
-                          % needs this (about 28 bytes per entry: 17 MB).
-                          % English + European languages use 370000; all
-                          % languages need 1100000 (then 31 MB)
 save_size = 100000
+trie_size = 600000
+% <<< memory
+
+font_max = 2000
+string_vacancies = 90000
+pool_free = 47500
 stack_size = 5000
 
 % One user, no home directory: keep the per-user trees inside the TeX

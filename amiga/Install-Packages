@@ -5,7 +5,7 @@
 ; one of two ways: package bundles (TeXLive2025-*.tar.xz from the GitHub
 ; release page) in a directory, which is fast; or single packages from
 ; the internet, slow because there are thousands.  Pages: a help text,
-; the way, packages (one of three), languages, fonts.  The package
+; the memory, the way, packages (one of three), languages, fonts.  The package
 ; installer (TeX:tlpkg/tlinst.lua, in texlua) does the work in a Shell
 ; window that shows the progress.  It only adds packages to this TeX
 ; drawer; nothing is copied into the system.  Run it again to add more.
@@ -61,7 +61,64 @@
          "takes forever.\n\n"
          "Then you pick packages, languages and fonts.")))
 
-; ---- page 2: which way -----------------------------------------------------
+; ---- page 2: memory ----------------------------------------------------------
+; tlunpack -mem puts the total memory into TeXRAM and its tier into
+; TeXMemory; the choice sets TeX's array sizes in TeX:texmf.cnf and
+; decides what can be installed
+
+; the Installer stops on a missing variable: set them first
+(run "SetEnv TeXRAM 0" (safe))
+(run "SetEnv TeXMemory 64" (safe))
+(run "TeX:bin/m68k-amigaos/tlunpack -mem >NIL:" (safe))
+(set #ramtxt (getenv "TeXRAM"))
+(set #tier (getenv "TeXMemory"))
+(set #mdef 2)
+(if (= #tier "16") (set #mdef 0))
+(if (= #tier "32") (set #mdef 1))
+(if (= #tier "128") (set #mdef 3))
+(if (= #tier "256") (set #mdef 4))
+
+(set #ram
+  (askchoice
+    (prompt
+      (if #de
+        (if (= #ramtxt "0") "Wie viel Speicher hat dein Amiga?"
+          (cat "Wie viel Speicher hat dein Amiga? Gefunden: " #ramtxt " MB."))
+        (if (= #ramtxt "0") "How much memory does your Amiga have?"
+          (cat "How much memory does your Amiga have? Found: " #ramtxt " MB."))))
+    (help
+      (if #de
+        (cat "Danach richtet sich, wie viel Speicher sich TeX nimmt und was "
+             "installierbar ist.\n\n"
+             "16: LaTeX für kleine Dokumente\n"
+             "32: dazu Paper und Schriften\n"
+             "64: dazu europäische Sprachen\n"
+             "128: dazu LuaLaTeX, alle Sprachen\n"
+             "256: dazu Chinesisch/Japanisch/Koreanisch")
+        (cat "This decides how much memory TeX takes and what can be "
+             "installed.\n\n"
+             "16: LaTeX for small documents\n"
+             "32: plus Paper and fonts\n"
+             "64: plus European languages\n"
+             "128: plus LuaLaTeX, all languages\n"
+             "256: plus Chinese/Japanese/Korean")))
+    (choices "16 MB" "32 MB" "64 MB" "128 MB" (if #de "256 MB oder mehr" "256 MB or more"))
+    (default #mdef)))
+
+(set #mb (select #ram "16" "32" "64" "128" "256"))
+; WARN (5): the settings changed, the formats must be built again
+(set #mchanged
+  (= 5 (run (cat "TeX:bin/m68k-amigaos/tlunpack -mem " #mb " TeX:texmf.cnf >NIL:") (safe))))
+
+(if (= #ram 0)
+  (message
+    (if #de
+      (cat "Mit 16 MB passt nur das minimale LaTeX, und das ist schon drin. "
+           "Pakete, Sprachen und Schriften brauchen mindestens 32 MB.")
+      (cat "With 16 MB only the minimal LaTeX fits, and that's already in. "
+           "Packages, languages and fonts need at least 32 MB."))))
+
+; ---- page 3: which way -----------------------------------------------------
 
 (set #how
   (askchoice
@@ -84,7 +141,7 @@
       (if #de "Einzeln aus dem Internet (dauert ewig)" "Single packages from the internet (takes ages)"))
     (default 0)))
 
-; ---- page 3: where from ------------------------------------------------------
+; ---- page 4: where from ------------------------------------------------------
 
 (set #b1 0) (set #b2 0) (set #b3 0) (set #b4 0) (set #b5 0) (set #b6 0)
 (set #b7 0) (set #b8 0) (set #b9 0) (set #b10 0) (set #b11 0)
@@ -197,11 +254,32 @@
     (if (not #b10) (set #m10 #miss))
     (if (not #b11) (set #m11 #miss))))
 
-; ---- page 4: packages (one of three) -------------------------------------
+; " - 64 MB+" after what this Amiga's memory can't take; #oN: allowed
+(set #o1 (>= #ram 1)) (set #o2 (>= #ram 1)) (set #o3 (>= #ram 2))
+(set #o4 (>= #ram 3)) (set #o5 (>= #ram 3)) (set #o6 (>= #ram 3))
+(set #o7 (>= #ram 4)) (set #o8 (>= #ram 4)) (set #o9 (>= #ram 4))
+(set #o10 (>= #ram 1)) (set #o11 (>= #ram 1))
+(set #n32 (if #de " - ab 32 MB" " - 32 MB+"))
+(set #n64 (if #de " - ab 64 MB" " - 64 MB+"))
+(set #n128 (if #de " - ab 128 MB" " - 128 MB+"))
+(set #n256 (if #de " - ab 256 MB" " - 256 MB+"))
+(if (not #o1) (set #m1 #n32))
+(if (not #o2) (set #m2 #n32))
+(if (not #o3) (set #m3 #n64))
+(if (not #o4) (set #m4 #n128))
+(if (not #o5) (set #m5 #n128))
+(if (not #o6) (set #m6 #n128))
+(if (not #o7) (set #m7 #n256))
+(if (not #o8) (set #m8 #n256))
+(if (not #o9) (set #m9 #n256))
+(if (not #o10) (set #m10 #n32))
+(if (not #o11) (set #m11 #n32))
+
+; ---- page 5: packages (one of three) -------------------------------------
 
 (set #pdef 0)
 (if (= #how 0)
-  (if #b1 (set #pdef 1) (if #b2 (set #pdef 2))))
+  (if (AND #b1 #o1) (set #pdef 1) (if (AND #b2 #o2) (set #pdef 2))))
 
 (set #scheme
   (askchoice
@@ -234,13 +312,14 @@
       (cat (if #de "Alle Pakete, 547 MB" "All packages, 547 MB") #m2))
     (default #pdef)))
 
-; ---- page 5: languages ---------------------------------------------------------
+; ---- page 6: languages ---------------------------------------------------------
 
 (set #ldef 0)
 (if (= #how 0)
   (set #ldef
-    (+ (if #b3 1 0) (if #b4 2 0) (if #b5 4 0) (if #b6 8 0)
-       (if #b7 16 0) (if #b8 32 0) (if #b9 64 0))))
+    (+ (if (AND #b3 #o3) 1 0) (if (AND #b4 #o4) 2 0) (if (AND #b5 #o5) 4 0)
+       (if (AND #b6 #o6) 8 0) (if (AND #b7 #o7) 16 0) (if (AND #b8 #o8) 32 0)
+       (if (AND #b9 #o9) 64 0))))
 
 (set #langs
   (askoptions
@@ -264,20 +343,20 @@
              "256 MB RAM.\n"
              "Japanese works with lualatex only - we have no pLaTeX.")))
     (choices
-      (cat (if #de "Europäische Sprachen (mit Deutsch), 11 MB" "European languages (with German), 11 MB") #m3)
+      (cat (if #de "Europäisch (mit Deutsch), 11 MB" "European (with German), 11 MB") #m3)
       (cat (if #de "Kyrillisch, 67 MB" "Cyrillic, 67 MB") #m4)
       (cat (if #de "Griechisch, 65 MB" "Greek, 65 MB") #m5)
-      (cat (if #de "Arabisch, Hebräisch, Indisch u.a., 34 MB" "Arabic, Hebrew, Indic and others, 34 MB") #m6)
+      (cat (if #de "Arabisch, Hebräisch, Indisch, 34 MB" "Arabic, Hebrew, Indic etc., 34 MB") #m6)
       (cat (if #de "Chinesisch, 133 MB" "Chinese, 133 MB") #m7)
       (cat (if #de "Japanisch (nur lualatex), 156 MB" "Japanese (lualatex only), 156 MB") #m8)
       (cat (if #de "Koreanisch, 138 MB" "Korean, 138 MB") #m9))
     (default #ldef)))
 
-; ---- page 6: fonts -------------------------------------------------------------
+; ---- page 7: fonts -------------------------------------------------------------
 
 (set #fdef 0)
 (if (= #how 0)
-  (set #fdef (+ (if #b10 1 0) (if #b11 2 0))))
+  (set #fdef (+ (if (AND #b10 #o10) 1 0) (if (AND #b11 #o11) 2 0))))
 
 (set #fonts
   (askoptions
@@ -308,6 +387,25 @@
     (default #fdef)))
 
 ; ---- what to install ---------------------------------------------------------
+
+; ticked, but too little memory: left out, and said so
+(set #nomem "")
+(if (AND (= #scheme 1) (not #o1)) ((set #scheme 0) (set #nomem (cat #nomem " Paper"))))
+(if (AND (= #scheme 2) (not #o2)) ((set #scheme 0) (set #nomem (cat #nomem " AllPackages"))))
+(if (AND (IN #langs 0) (not #o3)) ((set #langs (BITAND #langs 126)) (set #nomem (cat #nomem " European"))))
+(if (AND (IN #langs 1) (not #o4)) ((set #langs (BITAND #langs 125)) (set #nomem (cat #nomem " Cyrillic"))))
+(if (AND (IN #langs 2) (not #o5)) ((set #langs (BITAND #langs 123)) (set #nomem (cat #nomem " Greek"))))
+(if (AND (IN #langs 3) (not #o6)) ((set #langs (BITAND #langs 119)) (set #nomem (cat #nomem " ArabicIndic"))))
+(if (AND (IN #langs 4) (not #o7)) ((set #langs (BITAND #langs 111)) (set #nomem (cat #nomem " Chinese"))))
+(if (AND (IN #langs 5) (not #o8)) ((set #langs (BITAND #langs 95)) (set #nomem (cat #nomem " Japanese"))))
+(if (AND (IN #langs 6) (not #o9)) ((set #langs (BITAND #langs 63)) (set #nomem (cat #nomem " Korean"))))
+(if (AND (IN #fonts 0) (not #o10)) ((set #fonts (BITAND #fonts 2)) (set #nomem (cat #nomem " PopularFonts"))))
+(if (AND (IN #fonts 1) (not #o11)) ((set #fonts (BITAND #fonts 1)) (set #nomem (cat #nomem " AllFonts"))))
+(if (not (= #nomem ""))
+  (message
+    (if #de
+      (cat "Dafür reicht der Speicher nicht:" #nomem "\n\nDie lassen wir aus.")
+      (cat "Not enough memory for:" #nomem "\n\nWe'll leave those out."))))
 
 (set #list "")
 (set #skip "")
@@ -391,8 +489,11 @@
       (cat "Ticked, but not in the directory:" #skip "\n\nWe'll skip those. "
            "Download them and start this script again, and they're in."))))
 
-(if (= #list "")
+(if (AND (= #list "") (not #mchanged))
   (exit (if #de "Nichts angekreuzt, also nichts zu tun. Auch gut." "Nothing ticked, so nothing to do. Fine too.")))
+; nothing ticked, but other memory settings: only the formats again
+(set #cmd (if (= #how 0) "bundle" "install"))
+(if (= #list "") (set #cmd "config"))
 
 (message
   (if #de
@@ -400,15 +501,13 @@
          "Danach werden die Formate und die Schriftenliste für lualatex gebaut: "
          "auf einem flotten Amiga ein paar Minuten, mit allen Zusatzschriften "
          "eher eine Nacht.\n\n"
-         "Nebenher wenig laufen lassen. pdfLaTeX braucht 64 MB, LuaLaTeX 128 MB. "
-         "Geht was schief, das "
-         "Skript einfach nochmal starten.")
+         "Nebenher wenig laufen lassen. Geht was schief, das Skript einfach "
+         "nochmal starten.")
     (cat "Here we go! A window shows the progress.\n\n"
          "Afterwards the formats and lualatex's font list are built: a few "
          "minutes on a quick Amiga, more like a night with all extra fonts.\n\n"
-         "Run little else meanwhile. pdfLaTeX needs 64 MB, LuaLaTeX 128 MB. "
-         "If something goes wrong, "
-         "just start this script again.")))
+         "Run little else meanwhile. If something goes wrong, just start this "
+         "script again.")))
 
 ; the list goes into a file: AmigaDOS takes no long command lines
 (if (exists "T:TeX-Packages") (delete "T:TeX-Packages" (safe)))
@@ -426,7 +525,7 @@
   (run
     (cat "TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua" #repo
          " --post T:tlinst-post --log T:TeX-Install.log"
-         " --list T:TeX-Packages " (if (= #how 0) "bundle" "install")
+         (if (= #cmd "config") " config" (cat " --list T:TeX-Packages " #cmd))
          " >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")))
 (if (exists "T:tlinst-post")
   (
@@ -461,7 +560,7 @@
            "Reboot, run nothing else, open the TeX-Shell and type:\n"
            "Execute TeX:MakeFormats TeX:"))))
 
-(if (= #fmt 2)
+(if (AND (= #fmt 2) (>= #ram 3))
   (message
     (if #de
       (cat "pdfLaTeX ist startklar, LuaLaTeX aber nicht: das braucht 128 MB.\n\n"

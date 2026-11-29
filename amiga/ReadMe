@@ -66,8 +66,8 @@ TeX in jeder Shell
     Execute TeX:S/TeX-Assigns
 
 Voraussetzungen
-  68020 oder besser, AmigaOS 3.x. Speicher: pdfLaTeX 64 MB, LuaLaTeX
-  128 MB, mit großen Schriften 256 MB. Mitgeliefert wird
+  68020 oder besser, AmigaOS 3.x. Speicher: ab 16 MB (siehe
+  "Speicher" unten), LuaLaTeX ab 128 MB. Mitgeliefert wird
   ixemul.library 80.1 (in TeX/Libs, wird von der TeX-Shell gefunden).
   Liegt in LIBS: eine ältere ixemul.library, meldet die TeX-Shell das;
   dann TeX/Libs/ixemul.library und ixnet.library nach LIBS: kopieren.
@@ -170,20 +170,31 @@ Wenig Speicher, "not enough memory"
     Execute TeX:MakeFormats TeX:
   Mit 256 MB passiert das kaum.
 
-"TeX capacity exceeded, sorry [main memory size=...]"
-  Damit pdfLaTeX mit 64 MB läuft, ist sein Arbeitsspeicher knapp
-  eingestellt. Große Dokumente (z. B. 100 Seiten mit TikZ/pgfplots)
-  brauchen mehr. In TeX/texmf.cnf die Zeile
-    extra_mem_top = 0
-  ändern: 1000000 sind 8 MB mehr (reicht für so eine Diss und geht noch
-  mit 64 MB), 2000000 sind 16 MB mehr (ab 128 MB). Speichern, pdflatex
-  nochmal starten. Formate neu bauen ist dafür nicht nötig.
+Speicher
+  TeX nimmt sich beim Start seinen ganzen Speicher auf einmal. Wie viel,
+  steht in TeX/texmf.cnf, passend zum Amiga in fünf Stufen. Der erste
+  Start der TeX-Shell erkennt den Speicher selbst, Install-Packages
+  fragt danach, und in der TeX-Shell geht es mit
+    tlinst memory 64       (oder 16, 32, 128, 256, auto)
+  (baut die Formate neu, wenn sich etwas ändert). Getestet im Emulator:
+    16 MB   LaTeX für kleine Dokumente (10 Seiten, Standardschriften),
+            Silbentrennung nur Englisch, keine Zusatzpakete
+    32 MB   dazu Paper und Schriften (z. B. ein Paper mit hyperref,
+            siunitx, listings), Silbentrennung nur Englisch
+    64 MB   dazu europäische Sprachen und große Arbeiten
+    128 MB  dazu LuaLaTeX und alle Sprachen
+    256 MB  dazu Chinesisch, Japanisch, Koreanisch
 
-Speicher anpassen
-  TeX/texmf.cnf. Nach Änderungen an main_memory, hash_extra, trie_size
-  oder hyph_size die Formate neu erzeugen: in der TeX-Shell
-    Execute TeX:MakeFormats
-  (auf einem 68030 etwa eine Stunde, auf einer Vampire wenige Minuten).
+"TeX capacity exceeded, sorry [main memory size=...]"
+  Das Dokument braucht mehr Arbeitsspeicher. In TeX/texmf.cnf die Zeile
+    extra_mem_top = 0
+  erhöhen: 1000000 sind 8 MB mehr (reichte für eine 100-seitige Diss mit
+  TikZ/pgfplots, geht noch mit 64 MB), 2000000 sind 16 MB mehr (ab
+  128 MB). Speichern, pdflatex nochmal starten; Formate neu bauen ist
+  dafür nicht nötig. "tlinst memory" überschreibt den Wert wieder.
+  Nach Änderungen an main_memory, hash_extra oder trie_size die Formate
+  neu bauen: in der TeX-Shell
+    Execute TeX:MakeFormats TeX:
 
 Mehr: TeX/README.amiga.md. Quelltext und Build-Skripte:
   https://github.com/OliverUrbann/texlive-source (Branch "amiga")
@@ -254,8 +265,8 @@ TeX in every Shell
     Execute TeX:S/TeX-Assigns
 
 Requirements
-  68020 or better, AmigaOS 3.x. Memory: pdfLaTeX 64 MB, LuaLaTeX
-  128 MB, 256 MB with big fonts. ixemul.library 80.1 is included (in
+  68020 or better, AmigaOS 3.x. Memory: from 16 MB (see "Memory"
+  below), LuaLaTeX from 128 MB. ixemul.library 80.1 is included (in
   TeX/Libs, found by the TeX-Shell). If LIBS: holds an older
   ixemul.library, the TeX-Shell says so; then copy
   TeX/Libs/ixemul.library and ixnet.library to LIBS:.
@@ -353,20 +364,31 @@ Little memory, "not enough memory"
     Execute TeX:MakeFormats TeX:
   With 256 MB this hardly happens.
 
-"TeX capacity exceeded, sorry [main memory size=...]"
-  So that pdfLaTeX runs with 64 MB, its working memory is set tight.
-  Big documents (e.g. 100 pages with TikZ/pgfplots) need more. In
-  TeX/texmf.cnf change the line
-    extra_mem_top = 0
-  1000000 is 8 MB more (enough for such a thesis, still fine with 64 MB),
-  2000000 is 16 MB more (from 128 MB). Save, run pdflatex again. No need
-  to rebuild the formats for this.
+Memory
+  TeX takes all its memory at once when it starts. How much is in
+  TeX/texmf.cnf, matched to the Amiga in five tiers. The TeX-Shell's
+  first start detects the memory itself, Install-Packages asks for it,
+  and in the TeX-Shell
+    tlinst memory 64       (or 16, 32, 128, 256, auto)
+  changes it (and rebuilds the formats if needed). Tested in the
+  emulator:
+    16 MB   LaTeX for small documents (10 pages, standard fonts),
+            English hyphenation only, no extra packages
+    32 MB   plus Paper and fonts (e.g. a paper with hyperref, siunitx,
+            listings), English hyphenation only
+    64 MB   plus European languages and big documents
+    128 MB  plus LuaLaTeX and all languages
+    256 MB  plus Chinese, Japanese, Korean
 
-Memory settings
-  TeX/texmf.cnf. After changing main_memory, hash_extra, trie_size or
-  hyph_size, rebuild the formats: in the TeX-Shell
-    Execute TeX:MakeFormats
-  (about an hour on a 68030, a few minutes on a Vampire).
+"TeX capacity exceeded, sorry [main memory size=...]"
+  The document needs more working memory. In TeX/texmf.cnf raise the line
+    extra_mem_top = 0
+  1000000 is 8 MB more (enough for a 100-page thesis with TikZ/pgfplots,
+  still fine with 64 MB), 2000000 is 16 MB more (from 128 MB). Save, run
+  pdflatex again; no need to rebuild the formats. "tlinst memory" sets
+  the value back. After changing main_memory, hash_extra or trie_size
+  rebuild the formats: in the TeX-Shell
+    Execute TeX:MakeFormats TeX:
 
 More: TeX/README.amiga.md. Source and build scripts:
   https://github.com/OliverUrbann/texlive-source (branch "amiga")

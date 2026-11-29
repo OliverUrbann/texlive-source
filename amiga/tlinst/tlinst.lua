@@ -14,6 +14,9 @@
 --                       installing thousands of packages one by one
 --   config              make the configuration again (font maps, hyphenation,
 --                       file name database, formats, font list)
+--   memory [MB]         TeX's memory settings for 16, 32, 64, 128 or 256 MB,
+--                       or "auto" (default: detected); formats again if
+--                       they changed
 --
 -- options:
 --   --root DIR          the TeX drawer (default TeX:)
@@ -798,6 +801,13 @@ elseif cmd == "remove" then
 elseif cmd == "list" then list(names[1])
 elseif cmd == "info" then info(names)
 elseif cmd == "config" then configure(true)
+elseif cmd == "memory" then
+  -- TeX's array sizes for 16/32/64/128/256 MB (or auto) in TeX:texmf.cnf;
+  -- tlunpack returns WARN when they changed: then the formats again
+  local ok, rc = run(quote(opt.tlunpack) .. " -mem " .. (names[1] or "auto") .. " " ..
+                     quote(J(R, "texmf.cnf")))
+  if rc == 5 then configure(true)
+  elseif not ok then die("memory: tier must be auto, 16, 32, 64, 128 or 256") end
 else die("unknown command " .. cmd) end
 
 -- a format could not be built: WARN, so that the Installer says so

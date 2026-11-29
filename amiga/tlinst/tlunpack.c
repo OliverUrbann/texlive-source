@@ -13,6 +13,8 @@
           tlunpack -s file          print the SHA-512 of a file
           tlunpack -sh file         run the command lines in file, one after
                                     the other (see below)
+          tlunpack -mem [tier|auto] [texmf.cnf]
+                                    memory settings (see below)
 
      -c sha512   expected SHA-512 (hex, as in texlive.tlpdb); unpack only
                  if it matches
@@ -32,6 +34,13 @@
    well, but "Execute script >CON:..." does not send the output of the
    script's commands to the window.)  Lines starting with ";" are
    skipped; "?file command" runs command only if file exists.  The exit code is the highest of the commands.
+
+   -mem: prints the Amiga's total memory in MB and sets the global
+   variables TeXRAM (MB) and TeXMemory (the matching tier: 16, 32, 64, 128
+   or 256).  With a tier (or "auto") and a texmf.cnf, it rewrites the part
+   of texmf.cnf between "% >>> memory" and "% <<< memory" with TeX's
+   array sizes for that tier; exit code 5 when the tier changed (the
+   formats must be rebuilt then).
 
    Exit code: 0 ok, 5 (WARN) checksum mismatch, 10 (ERROR) other errors.
    Plain C with stdio; no Amiga-specific code apart from path joining, so
@@ -408,7 +417,9 @@ usage (void)
 /* ixemul's system() wants /bin/sh; run the line through the user's shell
    like kpathsea's amiga.c does */
 #define timeval amiga_ndk_timeval   /* NDK's timer.h vs. ixemul */
+#include <proto/exec.h>
 #include <proto/dos.h>
+#include <dos/var.h>
 #include <dos/dostags.h>
 #undef timeval
 static int
@@ -425,6 +436,124 @@ run_line (const char *line)
 }
 #endif
 
+/* TeX's array sizes per amount of memory, measured in FS-UAE (68030,
+   Kickstart 3.1, Workbench running): building the formats and small
+   documents.  main_memory and trie_size count when the formats are
+   built, the rest at run time. */
+static const struct tier {
+  int mb;
+  long main_memory, extra_mem_top, font_mem_size, pool_size, max_strings,
+       hash_extra, buf_size, save_size, trie_size;
+  const char *note;
+} tiers[] = {
+  { 16,  460000,       0,  640000,  800000,  80000,  30000,  50000,  50000,   30000,
+    "LaTeX for small documents, English hyphenation only" },
+  { 32, 1500000,       0,  800000, 1200000, 150000, 100000, 200000, 100000,  100000,
+    "LaTeX, English hyphenation only" },
+  { 64, 3000000,       0, 1500000, 2000000, 150000, 100000, 200000, 100000,  600000,
+    "pdfLaTeX, English and European languages" },
+  { 128, 3000000, 2000000, 2000000, 2000000, 150000, 100000, 200000, 100000, 1100000,
+    "pdfLaTeX and LuaLaTeX, all languages" },
+  { 256, 5000000, 2000000, 4000000, 4000000, 300000, 200000, 200000, 100000, 1100000,
+    "pdfLaTeX and LuaLaTeX, all languages, big fonts" },
+};
+#define NTIERS ((int) (sizeof tiers / sizeof tiers[0]))
+
+static long
+total_mb (void)
+{
+#ifdef __amigaos__
+  return (long) ((AvailMem (MEMF_TOTAL) + 512 * 1024) >> 20);
+#else
+  return 0;
+#endif
+}
+
+static void
+set_global (const char *name, long v)
+{
+#ifdef __amigaos__
+  char b[16];
+  sprintf (b, "%ld", v);
+  SetVar ((STRPTR) name, (STRPTR) b, -1, GVF_GLOBAL_ONLY);
+#else
+  (void) name; (void) v;
+#endif
+}
+
+static int
+mem_main (int argc, char **argv)
+{
+  long mb = total_mb ();
+  int t, auto_t = 0, want = -1;
+  for (t = 0; t < NTIERS; t++)          /* a "64 MB" Amiga has 2 MB chip
+                                           memory more, or a little less
+                                           when the ROM is mapped */
+    if (mb >= tiers[t].mb * 7 / 8)
+      auto_t = t;
+  set_global ("TeXRAM", mb);
+  set_global ("TeXMemory", tiers[auto_t].mb);
+  printf ("%ld MB memory: tier %d MB\n", mb, tiers[auto_t].mb);
+  if (argc < 4)
+    return RC_OK;
+  if (strcmp (argv[2], "auto") == 0)
+    want = auto_t;
+  else
+    for (t = 0; t < NTIERS; t++)
+      if (atoi (argv[2]) == tiers[t].mb)
+        want = t;
+  if (want < 0)
+    fail ("tier must be auto, 16, 32, 64, 128 or 256%s", "");
+  {
+    const struct tier *w = &tiers[want];
+    FILE *f = fopen (argv[3], "rb");
+    char *buf, *a, *b, *e, old[64] = "";
+    long len;
+    int changed;
+    if (!f)
+      fail ("cannot open %s", argv[3]);
+    fseek (f, 0, SEEK_END);
+    len = ftell (f);
+    fseek (f, 0, SEEK_SET);
+    buf = malloc (len + 1);
+    if (!buf || fread (buf, 1, len, f) != (size_t) len)
+      fail ("cannot read %s", argv[3]);
+    buf[len] = '\0';
+    fclose (f);
+    a = strstr (buf, "% >>> memory");
+    b = a ? strstr (a, "% <<< memory") : NULL;
+    if (!a || !b)
+      fail ("no \"%% >>> memory\" part in %s", argv[3]);
+    e = strchr (b, '\n');
+    e = e ? e + 1 : b + strlen (b);
+    sscanf (a, "%% >>> memory: %63s", old);
+    changed = atoi (old) != w->mb;
+    f = fopen (argv[3], "wb");
+    if (!f)
+      fail ("cannot write %s", argv[3]);
+    fwrite (buf, 1, a - buf, f);
+    fprintf (f,
+      "%% >>> memory: %d MB (%s).\n"
+      "%% Written by the Installer or \"tlinst memory\", which rewrite this part.\n"
+      "%% Raise extra_mem_top on \"TeX capacity exceeded [main memory size]\"\n"
+      "%% (words of 8 bytes; no format rebuild needed).  After changing\n"
+      "%% main_memory, hash_extra or trie_size rebuild the formats.\n"
+      "main_memory = %ld\nextra_mem_top = %ld\nextra_mem_bot = 0\n"
+      "font_mem_size = %ld\npool_size = %ld\nmax_strings = %ld\n"
+      "hash_extra = %ld\nbuf_size = %ld\nsave_size = %ld\ntrie_size = %ld\n"
+      "%% <<< memory\n",
+      w->mb, w->note, w->main_memory, w->extra_mem_top, w->font_mem_size,
+      w->pool_size, w->max_strings, w->hash_extra, w->buf_size, w->save_size,
+      w->trie_size);
+    fwrite (e, 1, strlen (e), f);
+    if (fclose (f) != 0)
+      fail ("cannot write %s", argv[3]);
+    printf ("%s: settings for %d MB%s\n", argv[3], w->mb,
+            changed ? " (changed: rebuild the formats)" : "");
+    return changed ? RC_WARN : RC_OK;
+  }
+}
+
 int
 main (int argc, char **argv)
 {
@@ -432,6 +561,8 @@ main (int argc, char **argv)
   FILE *list = NULL;
   int i, n;
 
+  if (argc >= 2 && strcmp (argv[1], "-mem") == 0)
+    return mem_main (argc, argv);
   if (argc == 3 && strcmp (argv[1], "-sh") == 0) {
     char line[4096];
     int worst = 0;
