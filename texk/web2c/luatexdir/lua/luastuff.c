@@ -27,6 +27,12 @@ with LuaTeX; if not, see <http://www.gnu.org/licenses/>.
 #include "lua/lauxlib_bridge.h"
 #endif
 
+#if defined (__amigaos4__)
+/* AmigaOS 4 crashes when memory runs out; Lua reports "not enough
+   memory" instead (see kpathsea_amiga_mem_ok in kpathsea/amiga.c) */
+#define realloc(p, s) (kpathsea_amiga_mem_ok (s) ? realloc (p, s) : NULL)
+#endif
+
 lua_State *Luas = NULL;
 
 int luastate_bytes = 0;

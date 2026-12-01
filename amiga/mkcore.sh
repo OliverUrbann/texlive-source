@@ -19,7 +19,10 @@
 #               the TeX-Shell.
 #
 # Environment: TLUNPACK (host tlunpack, default: tlunpack in PATH),
-#              REPOSITORY (default: from the index).
+#              REPOSITORY (default: from the index),
+#              PPCBUILD_OS4, PPCBUILD_MOS: build dirs of amiga/build-ppc.sh
+#              for AmigaOS 4 and MorphOS (left out if not set),
+#              CLIB4: clib4.library for AmigaOS 4.
 set -e
 src=$(cd "$(dirname "$0")/.." && pwd)
 build=$1 idx=$2 ixemul=$3 out=$4
@@ -33,13 +36,31 @@ mkdir -p "$bin" "$pkg/Libs" "$pkg/S" "$pkg/tlpkg" "$pkg/texmf-local" \
 
 echo "== programs"
 # luatex is left out (luahbtex does all it does); pdflatex and lualatex
-# are copies that tlinst makes on the Amiga
-for p in tex pdftex luahbtex bibtex makeindex kpsewhich mktexlsr; do
+# are copies that tlinst makes on the Amiga.  One directory per system
+# (TeX-Assigns picks one, Install-Packages removes the others):
+#   m68k-amigaos  $build/dist        (amiga/build.sh)
+#   ppc-amigaos   $PPCBUILD_OS4/dist (amiga/build-ppc.sh ppc-amigaos), optional
+#   ppc-morphos   $PPCBUILD_MOS/dist (amiga/build-ppc.sh ppc-morphos), optional
+progs="tex pdftex luahbtex bibtex makeindex kpsewhich mktexlsr"
+for p in $progs; do
 	cp "$build/dist/TeX/bin/m68k-amigaos/$p" "$bin/"
 done
 m68k-amigaos-strip "$bin"/* 2>/dev/null || true
 PATH=/opt/amiga/bin:$PATH "$src/amiga/tlinst/build-tlunpack.sh" "$bin/tlunpack" \
 	"m68k-amigaos-gcc -mcrt=ixemul -m68020 -s"
+if [ -n "$PPCBUILD_OS4" ]; then
+	mkdir -p "$pkg/bin/ppc-amigaos"
+	for p in $progs; do cp "$PPCBUILD_OS4/dist/TeX/bin/ppc-amigaos/$p" "$pkg/bin/ppc-amigaos/"; done
+	PATH=/opt/ppc-amigaos/bin:$PATH "$src/amiga/tlinst/build-tlunpack.sh" \
+		"$pkg/bin/ppc-amigaos/tlunpack" "ppc-amigaos-gcc -mcrt=clib4 -s"
+	cp "${CLIB4:-/opt/ppc-amigaos/ppc-amigaos/SDK/clib4/clib4.library}" "$pkg/Libs/"
+fi
+if [ -n "$PPCBUILD_MOS" ]; then
+	mkdir -p "$pkg/bin/ppc-morphos"
+	for p in $progs; do cp "$PPCBUILD_MOS/dist/TeX/bin/ppc-morphos/$p" "$pkg/bin/ppc-morphos/"; done
+	PATH=/gg/bin:$PATH "$src/amiga/tlinst/build-tlunpack.sh" \
+		"$pkg/bin/ppc-morphos/tlunpack" "ppc-morphos-gcc -s"
+fi
 cp "$src/amiga/texmf.cnf" "$pkg/texmf.cnf"
 cp "$src/texk/kpathsea/texmf.cnf" "$pkg/texmf-dist/web2c/texmf.cnf"
 cp "$ixemul/ixemul.library" "$ixemul/ixnet.library" "$pkg/Libs/"

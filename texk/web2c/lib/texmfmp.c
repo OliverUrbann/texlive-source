@@ -922,7 +922,7 @@ maininit (int ac, string *av)
     }
   }
 
-#if defined (__ixemul__)
+#if defined (TL_AMIGA_UNIXVIEW)
   /* AmigaOS 3 with ixemul: accept "Work:doc/paper.tex" as the file to
      process and turn it into ixemul's Unix form "/Work/doc/paper.tex".
      Otherwise TeX would take "Work:doc/paper" as the job name and

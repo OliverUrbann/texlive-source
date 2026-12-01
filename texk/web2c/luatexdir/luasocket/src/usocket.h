@@ -34,6 +34,9 @@
 #if defined(__ixemul__)
 #include "amiga-ipv6.h"
 #endif
+#if defined(__MORPHOS__)
+#include "../../../../kpathsea/amiga-netdb.h"
+#endif
 
 #ifndef SO_REUSEPORT
 #define SO_REUSEPORT SO_REUSEADDR

@@ -517,7 +517,7 @@ static void parse_options(int ac, char **av)
             uexit(0);
         }
     }
-#if defined(__ixemul__)
+#if defined(TL_AMIGA_UNIXVIEW)
     /*tex
         AmigaOS 3 with ixemul: accept |Work:doc/paper.tex| and turn it into
         ixemul's Unix form |/Work/doc/paper.tex|, as pdf\TeX\ does (see

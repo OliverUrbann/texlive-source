@@ -191,17 +191,16 @@ maketex (kpathsea kpse, kpse_file_format_type format, string* args)
   strcat(fullbin, "\\");
   strcat(fullbin, args[0]);
 #endif
-#if defined (__ixemul__)
-  /* AmigaOS 3 with ixemul.library: no fork(), and the mktex* programs
+#if defined (__ixemul__) || defined (__amigaos4__)
+  /* AmigaOS 3/4, MorphOS: no (working) fork(), and the mktex* programs
      are Unix shell scripts.  So do not try; the file is simply missing.
-     The build also sets --disable-mktex*-default.  AmigaOS 4/MorphOS
-     ports with a working shell could use the Unix code below.  */
+     The build also sets --disable-mktex*-default.  */
   (void) len; (void) fn; (void) format;
   if (!kpse->make_tex_discard_errors)
-    fprintf (stderr, "\nkpathsea: cannot run %s on AmigaOS 3; "
+    fprintf (stderr, "\nkpathsea: cannot run %s on the Amiga; "
              "create the file by hand (see README.amiga).\n", args[0]);
   return NULL;
-#endif
+#else /* not __ixemul__, not __amigaos4__ */
   if (!kpse->make_tex_discard_errors) {
     fprintf (stderr, "\nkpathsea: Running");
     for (s = &args[0]; *s != NULL; s++)
@@ -445,6 +444,7 @@ maketex (kpathsea kpse, kpse_file_format_type format, string* args)
       kpathsea_db_insert (kpse, ret);
 
   return ret;
+#endif /* not __ixemul__, not __amigaos4__ */
 }
 
 

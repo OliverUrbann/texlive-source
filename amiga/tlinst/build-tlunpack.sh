@@ -3,7 +3,8 @@
 #
 # usage: amiga/tlinst/build-tlunpack.sh <output> [cc]
 #   cc  default: cc (host); for AmigaOS 3:
-#       "m68k-amigaos-gcc -mcrt=ixemul -m68020"
+#       "m68k-amigaos-gcc -mcrt=ixemul -m68020", for MorphOS:
+#       "ppc-morphos-gcc", for AmigaOS 4: "ppc-amigaos-gcc -mcrt=clib4"
 set -e
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "$here/../.." && pwd)

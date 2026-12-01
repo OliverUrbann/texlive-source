@@ -9,16 +9,45 @@ If WARN
   Quit 10
 EndIf
 
-; ixemul.library: the copy in TeX:Libs is found after LIBS:.  An older
-; ixemul in LIBS: would be found first and is too old for these programs.
+; The programs for this system, as TeXBin: (and $TeXArch):
+;   bin/m68k-amigaos   AmigaOS 3 (68020+, ixemul.library)
+;   bin/ppc-amigaos    AmigaOS 4 (clib4.library)
+;   bin/ppc-morphos    MorphOS (its own ixemul.library)
+; Without the native ones (Install-Packages can remove what is not
+; used), the 68k programs.
+Set TeXArch m68k-amigaos
+Assign >NIL: EXISTS MOSSYS:
+If NOT WARN
+  Set TeXArch ppc-morphos
+Else
+  Version >NIL: exec.library 50
+  If NOT WARN
+    Set TeXArch ppc-amigaos
+  EndIf
+EndIf
+; Install-Packages puts the system chosen there into TeX:tlpkg/arch
+If EXISTS TeX:tlpkg/arch
+  Set TeXArch `Type TeX:tlpkg/arch`
+EndIf
+If NOT EXISTS TeX:bin/$TeXArch/pdftex
+  Set TeXArch m68k-amigaos
+EndIf
+SetEnv TeXArch $TeXArch
+Assign TeXBin: TeX:bin/$TeXArch
+
+; ixemul.library (AmigaOS 3) and clib4.library (AmigaOS 4): the copies in
+; TeX:Libs are found after LIBS:.  An older ixemul in LIBS: would be found
+; first and is too old for these programs.
 If NOT "$TeXLibsAdded" EQ "yes"
   Assign LIBS: TeX:Libs ADD
   SetEnv TeXLibsAdded yes
 EndIf
-Version >NIL: ixemul.library 80
-If WARN
-  Echo "TeX: ixemul.library in LIBS: is older than version 80."
-  Echo "     Copy TeX:Libs/ixemul.library and ixnet.library to LIBS:."
+If "$TeXArch" EQ "m68k-amigaos"
+  Version >NIL: ixemul.library 80
+  If WARN
+    Echo "TeX: ixemul.library in LIBS: is older than version 80."
+    Echo "     Copy TeX:Libs/ixemul.library and ixnet.library to LIBS:."
+  EndIf
 EndIf
 
 ; ixemul asks for the volume AmiTCP: if it does not exist.  A TCP stack
@@ -28,9 +57,9 @@ If WARN
   Assign AmiTCP: TeX:
 EndIf
 
-Path TeX:bin/m68k-amigaos ADD
+Path TeXBin: ADD
 
 ; texlua is luahbtex under another name; tlinst installs and removes
 ; TeX Live packages (TeX:tlpkg/tlinst.lua)
-Alias texlua TeX:bin/m68k-amigaos/luahbtex --luaonly []
+Alias texlua TeXBin:luahbtex --luaonly []
 Alias tlinst Execute TeX:S/tlinst []

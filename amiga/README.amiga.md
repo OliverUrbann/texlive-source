@@ -1,12 +1,22 @@
-# TeX Live on AmigaOS 3
+# TeX Live on AmigaOS 3, AmigaOS 4 and MorphOS
 
-A port of parts of TeX Live to classic AmigaOS 3.x: 68020 or better,
-`ixemul.library`. AmigaOS 4 and MorphOS are planned but not started; the
-code is laid out so they can be added (see "Other Amiga systems").
+A port of parts of TeX Live to the Amiga systems, with native programs
+for each:
+
+| System | Directory | Compiler, C library |
+|---|---|---|
+| AmigaOS 3.x, 68020 or better | `bin/m68k-amigaos` | m68k-amigaos-gcc, `ixemul.library` 80.1 |
+| AmigaOS 4.1 | `bin/ppc-amigaos` | ppc-amigaos-gcc (adtools), clib4 (`clib4.library`) |
+| MorphOS 3 | `bin/ppc-morphos` | ppc-morphos-gcc, MorphOS's `ixemul.library` |
+
+The archive has all three; `S/TeX-Assigns` picks the directory for the
+running system (assign `TeXBin:`, variable `TeXArch`), Install-Packages
+lets the user choose and delete the others (`tlpkg/arch` holds the
+choice).
 
 A ready package is on the
 [releases page](https://github.com/OliverUrbann/texlive-source/releases):
-`TeXLive2025.lha` (36 MB, also on Aminet) with the programs, the package
+`TeXLive2025.lha` (50 MB, also on Aminet) with the programs, the package
 installer and a minimal LaTeX, and package bundles (`TeXLive2025-*.tar.xz`)
 for more. Unpack the archive anywhere and double-click `TeX-Shell`; for
 more packages put bundles in a directory and double-click
@@ -35,8 +45,13 @@ package: `luahbtex` does all it does.
 
 ## Status
 
-Tested in FS-UAE (A1200, 68030/68882, Kickstart 3.1, ixemul 80.1), with
-16 to 256 MB (see the memory tiers below). Not yet tested on real hardware.
+AmigaOS 3: tested in FS-UAE (A1200, 68030/68882, Kickstart 3.1, ixemul
+80.1), with 16 to 256 MB (see the memory tiers below).
+AmigaOS 4.1 FE Update 3: tested in FS-UAE with QEMU-UAE (CyberStorm PPC,
+135 MB, 96 MB free: tier 64): first start, pdfLaTeX; LuaLaTeX could not
+be tested there for lack of memory (`luahbtex --luaonly` works).
+MorphOS 3.21: tested in QEMU (Pegasos II, 1 GB): first start with all
+formats and LuaLaTeX's font list, pdfLaTeX, LuaLaTeX. Not yet tested on real hardware.
 The final test run was made without the emulator's JIT compiler: with JIT,
 FS-UAE now and then loses the FPU control register, and programs then
 print wrong numbers or hang. That is the emulator, not the port.
@@ -311,7 +326,9 @@ The stack is set to 512 KB in the programs themselves (`__stack` in
 
 ## What was changed
 
-Everything is inside `#if defined (__ixemul__)`.
+Everything is inside `#if defined (__ixemul__)` (AmigaOS 3 and MorphOS),
+`__amigaos4__` or `TL_AMIGA_UNIXVIEW` (both: Unix view of the file
+system, set in `kpathsea/amiga.h`).
 
 - `amiga/ixemul-fixes.h` (new), included into every file by the compiler
   (`-include`): ixemul's `va_start`/`va_arg` macros read wrong values with
@@ -352,18 +369,41 @@ Everything is inside `#if defined (__ixemul__)`.
 kpathsea's old `#ifdef AMIGA` code (SAS/C, native Amiga paths) is still
 there but not used: the build passes `-UAMIGA`.
 
-## Other Amiga systems
+## AmigaOS 4 and MorphOS
 
-`kpathsea/amiga.h` is included for `__amigaos__`, `__amigaos4__` and
-`__MORPHOS__`, and its contents are keyed by the reason (`__ixemul__`
-today). For a new system:
+Built with `amiga/build-ppc.sh ppc-amigaos <dir>` or
+`amiga/build-ppc.sh ppc-morphos <dir>` (same configure flags as
+`build.sh`); `amiga/collect-ppc.sh` strips the programs into
+`<dir>/dist` again after a partial rebuild. `mkcore.sh` takes them with
+`PPCBUILD_OS4`, `PPCBUILD_MOS` and `CLIB4` (the `clib4.library` that goes
+into `TeX/Libs`).
 
-- add its section to `amiga.h`/`amiga.c`; most of the ixemul work-arounds
-  (math, newlib symbols, `va_arg`, IPv6, the C++ layer) should not be needed with a
-  current C library, the program directory and path conversion probably
-  are;
-- copy `amiga/build.sh` and change the compiler and flags;
-- remove `--disable-...` flags to try more programs.
+MorphOS (ixemul 50, newer than the 68k one, so most of the AmigaOS 3
+work-arounds are left out with `__MORPHOS__`):
+
+- `amiga/morphos-fixes.h`: `flockfile` and the `_unlocked` stdio
+  functions as macros, `fork` as `vfork`;
+- `kpathsea/amiga-netdb.h`: `getaddrinfo` and friends, `inet_pton`,
+  `inet_ntop` (IPv4) for luasocket;
+- `__IXEMUL_EXEC_MIXING_ALLOWED`: the few AmigaDOS calls;
+- no "Please insert volume" requesters (`pr_WindowPtr`): LaTeX probes
+  paths like `/gg/...`.
+
+AmigaOS 4 (clib4, a modern C library):
+
+- `amiga/clib4-fixes.h`: no `fork`, `telldir`/`seekdir` stubs,
+  `_SC_PAGE_SIZE`, `hstrerror`; `sscanf` with `%X` (clib4 lacks it,
+  pdfTeX's ToUnicode code uses it) through `tl_clib4_sscanf`;
+- `-athread=native` (libstdc++ needs the `__gthread` functions),
+  `-D_LARGEFILE64_SOURCE`;
+- `kpathsea/amiga.c`: `enableUnixPaths()` (Unix view as with ixemul),
+  the program directory through `IDOS->GetProgramDir`, the stack cookie,
+  no requesters (`nul:`);
+- AmigaOS 4 crashes (Grim Reaper, Guru 00018001) when an allocation
+  empties the free memory, instead of `malloc` returning NULL; `xmalloc`,
+  `xrealloc` and `xcalloc` ask `kpathsea_amiga_mem_ok` first, so too big
+  settings end with "memory exhausted". `tlunpack -mem` counts the free
+  memory on both PPC systems, which take 30 to 40 MB for themselves.
 
 ## Debugging
 

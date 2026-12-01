@@ -18,6 +18,11 @@
 
 #include <kpathsea/config.h>
 
+#if defined (__amigaos4__)
+/* see kpathsea_amiga_mem_ok in amiga.c */
+#define calloc(n, s) (kpathsea_amiga_mem_ok ((n) * (s)) ? calloc (n, s) : NULL)
+#endif
+
 
 void *
 xcalloc (size_t nelem,  size_t elsize)

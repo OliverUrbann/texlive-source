@@ -35,7 +35,8 @@
    script's commands to the window.)  Lines starting with ";" are
    skipped; "?file command" runs command only if file exists.  The exit code is the highest of the commands.
 
-   -mem: prints the Amiga's total memory in MB and sets the global
+   -mem: prints the Amiga's total memory in MB (on AmigaOS 4 and MorphOS
+   the free memory) and sets the global
    variables TeXRAM (MB) and TeXMemory (the matching tier: 16, 32, 64, 128
    or 256).  With a tier (or "auto") and a texmf.cnf, it rewrites the part
    of texmf.cnf between "% >>> memory" and "% <<< memory" with TeX's
@@ -416,17 +417,34 @@ usage (void)
 #ifdef __amigaos__
 /* ixemul's system() wants /bin/sh; run the line through the user's shell
    like kpathsea's amiga.c does */
+#ifdef __MORPHOS__
+#define __IXEMUL_EXEC_MIXING_ALLOWED   /* a few AmigaDOS calls are fine */
+#endif
 #define timeval amiga_ndk_timeval   /* NDK's timer.h vs. ixemul */
 #include <proto/exec.h>
 #include <proto/dos.h>
 #include <dos/var.h>
 #include <dos/dostags.h>
 #undef timeval
+#if defined (__amigaos4__) || defined (__MORPHOS__)
+/* -mem counts the free memory here: these systems take 30-40 MB for
+   themselves, and AmigaOS 4 crashes when TeX empties the memory */
+#define TL_MEM_FLAGS MEMF_ANY
+#else
+#define TL_MEM_FLAGS MEMF_TOTAL
+#endif
+#ifdef __amigaos4__                   /* the calls through the interfaces */
+#define SystemTagList(c, t) IDOS->SystemTagList (c, t)
+#define AvailMem(f)         IExec->AvailMem (f)
+#define SetVar(n, b, s, f)  IDOS->SetVar (n, b, s, f)
+#endif
 static int
 run_line (const char *line)
 {
-  return SystemTags ((STRPTR) line, SYS_UserShell, TRUE,
-                     NP_StackSize, 262144, TAG_DONE);
+  struct TagItem tags[] = {
+    { SYS_UserShell, TRUE }, { NP_StackSize, 262144 }, { TAG_DONE, 0 }
+  };
+  return SystemTagList ((STRPTR) line, tags);
 }
 #else
 static int
@@ -463,7 +481,7 @@ static long
 total_mb (void)
 {
 #ifdef __amigaos__
-  return (long) ((AvailMem (MEMF_TOTAL) + 512 * 1024) >> 20);
+  return (long) ((AvailMem (TL_MEM_FLAGS) + 512 * 1024) >> 20);
 #else
   return 0;
 #endif

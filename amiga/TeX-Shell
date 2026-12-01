@@ -4,8 +4,8 @@
 ;   CD Work:TeX
 ;   Execute TeX-Shell
 FailAt 21
-If NOT EXISTS bin/m68k-amigaos/pdftex
-  Echo "TeX-Shell: start me from the TeX drawer (no bin/m68k-amigaos/pdftex here)."
+If NOT EXISTS S/TeX-Assigns
+  Echo "TeX-Shell: start me from the TeX drawer (no S/TeX-Assigns here)."
   Wait 5
   Quit 20
 EndIf

@@ -7,9 +7,10 @@
    License as published by the Free Software Foundation; either
    version 2.1 of the License, or (at your option) any later version.
 
-   Everything here is for AmigaOS 3 with ixemul.library (__ixemul__).
-   On other systems this file compiles to nothing.  AmigaOS 4 and
-   MorphOS are not ported yet; see amiga.h for how they would fit in.
+   For ixemul.library (__ixemul__): AmigaOS 3, and MorphOS, whose
+   ixemul has more of a modern C library (__MORPHOS__); and for
+   AmigaOS 4 with clib4 (__amigaos4__).  On other systems this file
+   compiles to nothing.
 
    This file is a member of libkpathsea.a.  Every kpathsea program calls
    kpathsea_amiga_progdir (from kpathsea_selfdir), so the linker always
@@ -19,8 +20,96 @@
 
 #include <kpathsea/config.h>
 
-#if defined (__ixemul__)
+#if defined (__ixemul__) || defined (__amigaos4__)
 
+#if defined (__amigaos4__)
+/* AmigaOS 4 with clib4: AmigaDOS through the interfaces (IDOS->...);
+   clib4 itself has a modern C library, only the Unix view of the file
+   system has to be switched on.  */
+#include <string.h>
+#include <unistd.h>
+#include <proto/exec.h>
+#include <proto/dos.h>
+
+/* ---- Stack and Unix paths -------------------------------------------- */
+static const char __attribute__ ((used)) tl_amiga_stack_cookie[] = "$STACK: 524288";
+
+static APTR tl_amiga_old_windowptr;
+
+static void __attribute__ ((constructor))
+tl_amiga_unix_paths (void)
+{
+  struct Process *me = (struct Process *) IExec->FindTask (NULL);
+  enableUnixPaths ();         /* "/Work/TeX" for "Work:TeX", as ixemul */
+  /* No "Please insert volume .../nul:" (LaTeX probes the DOS device
+     nul:, which the Unix view turns into a volume name); a missing file
+     is just missing.  The Shell's setting comes back at the end.  */
+  tl_amiga_old_windowptr = me->pr_WindowPtr;
+  me->pr_WindowPtr = (APTR) -1;
+}
+
+static void __attribute__ ((destructor))
+tl_amiga_requesters_back (void)
+{
+  ((struct Process *) IExec->FindTask (NULL))->pr_WindowPtr = tl_amiga_old_windowptr;
+}
+
+/* ---- Big allocations ------------------------------------------------- */
+/* AmigaOS 4 does not fail an allocation that empties the free memory:
+   the program crashes (Grim Reaper, Guru 00018001).  clib4's malloc
+   took up to twice the size of a block from the system in tests, and
+   the system needs some memory for itself, so a big block is only
+   allocated with twice its size plus 4 MB free.  TeX allocates its
+   arrays at the start; too big memory settings in texmf.cnf now end
+   with "memory exhausted" instead of a crash.  */
+int
+kpathsea_amiga_mem_ok (size_t size)
+{
+  if (size < 65536)
+    return 1;
+  return IExec->AvailMem (MEMF_ANY) >= 2 * (uint64) size + 4 * 1024 * 1024;
+}
+
+/* ---- sscanf with %X (see amiga/clib4-fixes.h) ----------------------- */
+#undef sscanf
+#include <stdarg.h>
+#include <stdio.h>
+int
+tl_clib4_sscanf (const char *str, const char *format, ...)
+{
+  char f[512];
+  size_t i = 0;
+  const char *p = format;
+  va_list ap;
+  int ret;
+
+  while (*p && i < sizeof (f) - 1) {
+    f[i++] = *p;
+    if (*p++ != '%')
+      continue;
+    /* flags, width, length: up to the conversion character */
+    while (*p && i < sizeof (f) - 1 && strchr ("*0123456789hlLqjzt", *p))
+      f[i++] = *p++;
+    if (*p == 'X') {
+      f[i++] = 'x';
+      p++;
+    }
+  }
+  f[i] = '\0';
+  va_start (ap, format);
+  ret = vsscanf (str, f, ap);
+  va_end (ap);
+  return ret;
+}
+
+static int
+tl_amiga_progdir_name (char *buf, int size)
+{
+  BPTR lock = IDOS->GetProgramDir ();
+  return lock && IDOS->NameFromLock (lock, (STRPTR) buf, size);
+}
+
+#else /* __ixemul__ */
 #include <errno.h>
 #include <math.h>
 #include <complex.h>
@@ -29,6 +118,12 @@
 #include <sys/time.h>
 #include <sys/socket.h>
 #include <netdb.h>
+#if defined (__MORPHOS__)
+#include <kpathsea/amiga-netdb.h>
+/* MorphOS's headers refuse AmigaDOS calls in ixemul programs; the few
+   here (program directory, system()) work.  */
+#define __IXEMUL_EXEC_MIXING_ALLOWED
+#endif
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
@@ -48,6 +143,34 @@
    parser recurse deeply.  ixemul's startup code reads __stack.  */
 unsigned long __stack = 512 * 1024;
 
+#if defined (__MORPHOS__)
+/* ---- No "Please insert volume gg" ------------------------------------
+
+   MorphOS's ixemul maps Unix directories it does not know (/usr, /etc,
+   ...) to the volume gg:.  LuaTeX's font scan and luaotfload look into
+   /usr/share/fonts and the like; without gg: every such look stopped the
+   program with a requester.  So no requesters while a TeX program runs
+   (a missing file is just missing); the Shell's setting comes back at
+   the end, as the program runs in the Shell's process.  */
+static APTR tl_amiga_old_windowptr;
+
+static void __attribute__ ((constructor))
+tl_amiga_no_requesters (void)
+{
+  struct Process *me = (struct Process *) FindTask (NULL);
+  tl_amiga_old_windowptr = me->pr_WindowPtr;
+  me->pr_WindowPtr = (APTR) -1;
+}
+
+static void __attribute__ ((destructor))
+tl_amiga_requesters_back (void)
+{
+  ((struct Process *) FindTask (NULL))->pr_WindowPtr = tl_amiga_old_windowptr;
+}
+#endif /* __MORPHOS__ */
+
+#endif /* __ixemul__ */
+
 /* ---- Program directory ---------------------------------------------
 
    argv[0] is whatever the user typed in the Shell: "SYS:TeX/bin/tex",
@@ -56,13 +179,13 @@ unsigned long __stack = 512 * 1024;
    for the program's directory and turn "Volume:dir/sub" into ixemul's
    Unix form "/Volume/dir/sub".  */
 
-char *
-kpathsea_amiga_progdir (void)
+#if defined (__ixemul__)
+static int
+tl_amiga_progdir_name (char *buf, int size)
 {
   struct ExecBase *SysBase = *(struct ExecBase **) 4L;
   struct DosLibrary *DOSBase;
-  char buf[1024];
-  char *ret = NULL;
+  int ok = 0;
   sigset_t all, old;
 
   /* No signals (Ctrl-C) in the middle of a DOS packet; learned in the
@@ -72,24 +195,35 @@ kpathsea_amiga_progdir (void)
   DOSBase = (struct DosLibrary *) OpenLibrary ((CONST_STRPTR) "dos.library", 36);
   if (DOSBase) {
     BPTR lock = GetProgramDir ();
-    if (lock && NameFromLock (lock, (STRPTR) buf, sizeof (buf))) {
-      char *colon = strchr (buf, ':');
-      if (colon) {
-        size_t vol = colon - buf;
-        const char *rest = colon + 1;
-        ret = (char *) xmalloc (strlen (buf) + 3);
-        ret[0] = '/';
-        memcpy (ret + 1, buf, vol);
-        ret[vol + 1] = '\0';
-        if (*rest) {
-          strcat (ret, "/");
-          strcat (ret, rest);
-        }
-      }
-    }
+    ok = lock && NameFromLock (lock, (STRPTR) buf, size);
     CloseLibrary ((struct Library *) DOSBase);
   }
   sigprocmask (SIG_SETMASK, &old, NULL);
+  return ok;
+}
+#endif
+
+char *
+kpathsea_amiga_progdir (void)
+{
+  char buf[1024];
+  char *ret = NULL;
+
+  if (tl_amiga_progdir_name (buf, sizeof (buf))) {
+    char *colon = strchr (buf, ':');
+    if (colon) {
+      size_t vol = colon - buf;
+      const char *rest = colon + 1;
+      ret = (char *) xmalloc (strlen (buf) + 3);
+      ret[0] = '/';
+      memcpy (ret + 1, buf, vol);
+      ret[vol + 1] = '\0';
+      if (*rest) {
+        strcat (ret, "/");
+        strcat (ret, rest);
+      }
+    }
+  }
   return ret;
 }
 
@@ -121,6 +255,8 @@ kpathsea_amiga_unix_path (const char *name)
   return ret;
 }
 
+#if defined (__ixemul__)
+#if !defined (__MORPHOS__)   /* MorphOS's ixemul has these */
 /* ---- localtime_r, gmtime_r ------------------------------------------ */
 
 struct tm *
@@ -159,6 +295,8 @@ nanosleep (const struct timespec *req, struct timespec *rem)
   return 0;
 }
 
+#endif /* !__MORPHOS__ */
+
 /* ---- system -----------------------------------------------------------
 
    ixemul's system() runs "/bin/sh -c command", and an Amiga has no
@@ -178,10 +316,15 @@ system (const char *command)
   if (command == NULL)
     return 1;                           /* a shell is there */
   fflush (NULL);                        /* keep the output in order */
-  rc = SystemTags ((STRPTR) command,
-                   SYS_UserShell, TRUE,
-                   NP_StackSize, 262144,
-                   TAG_DONE);
+  {
+    /* a tag array: MorphOS has no varargs SystemTags for ixemul programs */
+    struct TagItem tags[] = {
+      { SYS_UserShell, TRUE },
+      { NP_StackSize, 262144 },
+      { TAG_DONE, 0 }
+    };
+    rc = SystemTagList ((STRPTR) command, tags);
+  }
   return (int) rc;
 }
 
@@ -362,6 +505,7 @@ gai_strerror (int code)
   }
 }
 
+#if !defined (__MORPHOS__)   /* MorphOS: in libm, and libstdc++ fits ixemul */
 /* ---- Math ------------------------------------------------------------
 
    ixemul's libm.a is empty; the math lives in libc.a/ixemul.library and
@@ -554,4 +698,8 @@ __xpg_strerror_r (int errnum, char *buf, size_t len)
   return 0;
 }
 
+#endif /* !__MORPHOS__ */
+
 #endif /* __ixemul__ */
+
+#endif /* __ixemul__ || __amigaos4__ */

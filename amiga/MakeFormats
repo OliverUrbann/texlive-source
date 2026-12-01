@@ -17,11 +17,17 @@ Else
     CD TeX:
   EndIf
 EndIf
-If NOT EXISTS bin/m68k-amigaos/pdftex
-  Echo "MakeFormats: not in a TeX tree (no bin/m68k-amigaos/pdftex)"
+If NOT EXISTS S/TeX-Assigns
+  Echo "MakeFormats: not in a TeX tree (no S/TeX-Assigns)"
   Quit 20
 EndIf
-Path bin/m68k-amigaos ADD
+; TeXBin: (the programs for this system), set by TeX-Assigns
+Assign >NIL: EXISTS TeXBin:
+If WARN
+  Assign TeX: ""
+  Execute S/TeX-Assigns
+EndIf
+Path TeXBin: ADD
 If NOT EXISTS texmf-var
   MakeDir texmf-var
 EndIf
@@ -46,7 +52,15 @@ CD /tex
 Echo "== tex.fmt"
 tex -ini -interaction=batchmode tex.ini
 CD /luahbtex
-Echo "== lualatex.fmt"
-luahbtex -ini -interaction=batchmode -jobname=lualatex lualatex.ini
+; LuaLaTeX only with the settings for 128 MB or more (TeX:texmf.cnf,
+; tlunpack -mem): with less it runs out of memory, and AmigaOS 4 then
+; crashes
+Search ///texmf.cnf "#?memory: (16|32|64) MB#?" PATTERN QUIET >NIL:
+If WARN
+  Echo "== lualatex.fmt"
+  luahbtex -ini -interaction=batchmode -jobname=lualatex lualatex.ini
+Else
+  Echo "== no lualatex.fmt: LuaLaTeX needs the memory settings for 128 MB"
+EndIf
 CD ///
 mktexlsr

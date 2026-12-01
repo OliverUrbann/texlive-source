@@ -3,7 +3,7 @@
 Execute TeX:S/TeX-Assigns
 ; files unpacked into texmf-local (fonts, packages) are found right away;
 ; mktexlsr returns WARN when it found new or removed files
-TeX:bin/m68k-amigaos/mktexlsr --if-changed TeX:texmf-local
+TeXBin:mktexlsr --if-changed TeX:texmf-local
 If WARN
   Set TeXFontList update
 EndIf
@@ -14,14 +14,14 @@ If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
   If EXISTS TeX:texmf-dist/tex/latex/base/latex.ltx
     Search TeX:texmf.cnf "memory: unset" QUIET >NIL:
     If NOT WARN
-      TeX:bin/m68k-amigaos/tlunpack -mem auto TeX:texmf.cnf >NIL:
+      TeXBin:tlunpack -mem auto TeX:texmf.cnf >NIL:
     EndIf
     Echo "First start: building the formats (minutes on a fast Amiga, more on a 68030) ..."
-    If NOT EXISTS TeX:bin/m68k-amigaos/pdflatex
-      Copy TeX:bin/m68k-amigaos/pdftex TO TeX:bin/m68k-amigaos/pdflatex CLONE QUIET
+    If NOT EXISTS TeXBin:pdflatex
+      Copy TeXBin:pdftex TO TeXBin:pdflatex CLONE QUIET
     EndIf
-    If NOT EXISTS TeX:bin/m68k-amigaos/lualatex
-      Copy TeX:bin/m68k-amigaos/luahbtex TO TeX:bin/m68k-amigaos/lualatex CLONE QUIET
+    If NOT EXISTS TeXBin:lualatex
+      Copy TeXBin:luahbtex TO TeXBin:lualatex CLONE QUIET
     EndIf
     Execute TeX:MakeFormats TeX:
     If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
@@ -49,10 +49,10 @@ If NOT EXISTS TeX:texmf-var/web2c/luahbtex/lualatex.fmt
 EndIf
 If "$TeXFontList" EQ "update"
   Echo "Updating the font list for LuaLaTeX (a minute on a fast Amiga, more on a 68030) ..."
-  TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:texmf-dist/scripts/luaotfload/luaotfload-tool.lua --update >NIL:
+  TeXBin:luahbtex --luaonly TeX:texmf-dist/scripts/luaotfload/luaotfload-tool.lua --update >NIL:
   UnSet TeXFontList
 EndIf
-Echo "TeX Live for AmigaOS 3:  pdflatex  lualatex  bibtex  makeindex  tex"
+Echo "TeX Live 2025:  pdflatex  lualatex  bibtex  makeindex  tex"
 Echo "More packages:  tlinst install <name>   Documents can be anywhere; CD there first."
 Echo "Help: TeX:ReadMe"
 ; The usual Shell start-up comes last, so that it ends this file just as

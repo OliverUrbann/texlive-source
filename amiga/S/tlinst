@@ -8,10 +8,10 @@
 ; could not be built inside it).
 FailAt 21
 Delete T:tlinst-post QUIET >NIL:
-TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua --post T:tlinst-post --log T:TeX-Install.log {ARGS}
+TeXBin:luahbtex --luaonly TeX:tlpkg/tlinst.lua --post T:tlinst-post --log T:TeX-Install.log {ARGS}
 Set tlinstrc $RC
 If EXISTS T:tlinst-post
-  TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post
+  TeXBin:tlunpack -sh T:tlinst-post
   Delete T:tlinst-post QUIET >NIL:
   If NOT EXISTS TeX:texmf-var/web2c/pdftex/pdflatex.fmt
     Set tlinstrc 5

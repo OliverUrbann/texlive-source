@@ -18,6 +18,11 @@
 
 #include <kpathsea/config.h>
 
+#if defined (__amigaos4__)
+/* see kpathsea_amiga_mem_ok in amiga.c */
+#define realloc(p, s) (kpathsea_amiga_mem_ok (s) ? realloc (p, s) : NULL)
+#endif
+
 void *
 xrealloc (void *old_ptr, size_t size)
 {

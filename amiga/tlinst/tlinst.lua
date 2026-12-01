@@ -37,8 +37,8 @@
 --   --list FILE         read more names from FILE, one per line (for
 --                       install also several on a line): AmigaDOS command
 --                       lines are limited to about 500 characters
---   --tlunpack PROG     the tlunpack program (default: in bin/m68k-amigaos)
---   --mktexlsr PROG     the mktexlsr program (default: in bin/m68k-amigaos;
+--   --tlunpack PROG     the tlunpack program (default: in bin/$TeXArch)
+--   --mktexlsr PROG     the mktexlsr program (default: in bin/$TeXArch;
 --                       "lua" uses the slower built-in version)
 --
 -- The package index (tlpkg/tlinst.idx) is made from texlive.tlpdb by
@@ -173,7 +173,9 @@ if not cmd then
 end
 
 local R = opt.root
-local BIN = J(R, "bin/m68k-amigaos")
+-- the programs for this system (TeX-Assigns sets TeXArch: m68k-amigaos,
+-- ppc-amigaos, ppc-morphos)
+local BIN = J(R, "bin/" .. (os.getenv("TeXArch") or "m68k-amigaos"))
 local TLPKG = J(R, "tlpkg")
 local DIST = J(R, "texmf-dist")
 local VAR = J(R, "texmf-var")

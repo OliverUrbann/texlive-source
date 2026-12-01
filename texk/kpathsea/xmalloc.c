@@ -18,6 +18,11 @@
 
 #include <kpathsea/config.h>
 
+#if defined (__amigaos4__)
+/* see kpathsea_amiga_mem_ok in amiga.c */
+#define malloc(s) (kpathsea_amiga_mem_ok (s) ? malloc (s) : NULL)
+#endif
+
 
 void *
 xmalloc (size_t size)

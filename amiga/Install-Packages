@@ -25,11 +25,11 @@
     "TeX Live für AmigaOS: Pakete installieren"
     "TeX Live for AmigaOS: install packages"))
 
-(if (not (exists "bin/m68k-amigaos/luahbtex"))
+(if (not (exists "S/TeX-Assigns"))
   (abort
     (if #de
-      "Dieses Skript muss im Verzeichnis TeX liegen (dort fehlt bin/m68k-amigaos/luahbtex)."
-      "This script must be in the TeX drawer (bin/m68k-amigaos/luahbtex is missing here).")))
+      "Dieses Skript muss im Verzeichnis TeX liegen (dort fehlt S/TeX-Assigns)."
+      "This script must be in the TeX drawer (S/TeX-Assigns is missing here).")))
 
 (set #root (pathonly (expandpath "TeX-Shell")))
 (makeassign "TeX" #root)
@@ -61,16 +61,81 @@
          "takes forever.\n\n"
          "Then you pick packages, languages and fonts.")))
 
-; ---- page 2: memory ----------------------------------------------------------
-; tlunpack -mem puts the total memory into TeXRAM and its tier into
+; ---- page 2: which system --------------------------------------------------
+; The archive has the programs for all three; TeX-Assigns picks the one
+; for the running system (TeXArch).  The choice goes to TeX:tlpkg/arch,
+; the others can go.
+
+(set #arch (getenv "TeXArch"))
+(set #a1 (exists "bin/m68k-amigaos/pdftex"))
+(set #a2 (exists "bin/ppc-amigaos/pdftex"))
+(set #a3 (exists "bin/ppc-morphos/pdftex"))
+(set #gone (if #de " - nicht mehr da" " - removed"))
+(set #adef 0)
+(if (= #arch "ppc-amigaos") (set #adef 1))
+(if (= #arch "ppc-morphos") (set #adef 2))
+
+(set #sys
+  (askchoice
+    (prompt
+      (if #de "Für welches System sollen die Programme sein?"
+              "Which system are the programs for?"))
+    (help
+      (if #de
+        (cat "Im Archiv sind die Programme für alle drei Systeme. Vorgeschlagen "
+             "ist das, auf dem du gerade bist.\n\n"
+             "Auf OS 4 und MorphOS laufen auch die 68k-Programme, aber die "
+             "eigenen sind viel schneller.")
+        (cat "The archive has the programs for all three systems. Suggested "
+             "is the one you're on.\n\n"
+             "OS 4 and MorphOS run the 68k programs too, but their own ones "
+             "are much faster.")))
+    (choices
+      (cat "AmigaOS 3 (68020+)" (if #a1 "" #gone))
+      (cat "AmigaOS 4 (PPC)" (if #a2 "" #gone))
+      (cat "MorphOS (PPC)" (if #a3 "" #gone)))
+    (default #adef)))
+
+(set #newarch (select #sys "m68k-amigaos" "ppc-amigaos" "ppc-morphos"))
+(if (not (exists (tackon "bin" (tackon #newarch "pdftex"))))
+  (abort
+    (if #de
+      "Die Programme für dieses System sind nicht mehr da. Bitte das Archiv neu auspacken."
+      "The programs for this system are gone. Please unpack the archive again.")))
+(textfile (dest "TeX:tlpkg/arch") (append #newarch))
+; other programs, other formats: build them again even if nothing is ticked
+(set #archchanged (not (= #newarch #arch)))
+(run "Execute TeX:S/TeX-Assigns" (safe))
+
+(if (+ (if (= #sys 0) 0 #a1) (if (= #sys 1) 0 #a2) (if (= #sys 2) 0 #a3))
+  (if (askbool
+        (prompt
+          (if #de
+            "Die Programme für die anderen Systeme löschen? Spart rund 30 MB."
+            "Delete the programs for the other systems? Saves about 30 MB."))
+        (help
+          (if #de
+            "Nur behalten, wenn derselbe TeX-Ordner auch von einem anderen System benutzt wird."
+            "Only keep them if the same TeX drawer is used from another system too."))
+        (default 1))
+    (
+      (if (<> #sys 0) (run "Delete TeX:bin/m68k-amigaos ALL QUIET >NIL:" (safe)))
+      (if (<> #sys 1) (run "Delete TeX:bin/ppc-amigaos ALL QUIET >NIL:" (safe)))
+      (if (<> #sys 2) (run "Delete TeX:bin/ppc-morphos ALL QUIET >NIL:" (safe)))
+    )))
+
+; ---- page 3: memory ----------------------------------------------------------
+; tlunpack -mem puts the total memory (on OS 4 and MorphOS: the free
+; memory, these systems take a good part themselves) into TeXRAM and its tier into
 ; TeXMemory; the choice sets TeX's array sizes in TeX:texmf.cnf and
 ; decides what can be installed
 
 ; the Installer stops on a missing variable: set them first
 (run "SetEnv TeXRAM 0" (safe))
 (run "SetEnv TeXMemory 64" (safe))
-(run "TeX:bin/m68k-amigaos/tlunpack -mem >NIL:" (safe))
+(run "TeXBin:tlunpack -mem >NIL:" (safe))
 (set #ramtxt (getenv "TeXRAM"))
+(set #ramfree (if (= #newarch "m68k-amigaos") "" (if #de " frei" " free")))
 (set #tier (getenv "TeXMemory"))
 (set #mdef 2)
 (if (= #tier "16") (set #mdef 0))
@@ -83,9 +148,9 @@
     (prompt
       (if #de
         (if (= #ramtxt "0") "Wie viel Speicher hat dein Amiga?"
-          (cat "Wie viel Speicher hat dein Amiga? Gefunden: " #ramtxt " MB."))
+          (cat "Wie viel Speicher hat dein Amiga? Gefunden: " #ramtxt " MB" #ramfree "."))
         (if (= #ramtxt "0") "How much memory does your Amiga have?"
-          (cat "How much memory does your Amiga have? Found: " #ramtxt " MB."))))
+          (cat "How much memory does your Amiga have? Found: " #ramtxt " MB" #ramfree "."))))
     (help
       (if #de
         (cat "Danach richtet sich, wie viel Speicher sich TeX nimmt und was "
@@ -108,7 +173,7 @@
 (set #mb (select #ram "16" "32" "64" "128" "256"))
 ; WARN (5): the settings changed, the formats must be built again
 (set #mchanged
-  (= 5 (run (cat "TeX:bin/m68k-amigaos/tlunpack -mem " #mb " TeX:texmf.cnf >NIL:") (safe))))
+  (= 5 (run (cat "TeXBin:tlunpack -mem " #mb " TeX:texmf.cnf >NIL:") (safe))))
 
 (if (= #ram 0)
   (message
@@ -118,7 +183,7 @@
       (cat "With 16 MB only the minimal LaTeX fits, and that's already in. "
            "Packages, languages and fonts need at least 32 MB."))))
 
-; ---- page 3: which way -----------------------------------------------------
+; ---- page 4: which way -----------------------------------------------------
 
 (set #how
   (askchoice
@@ -141,7 +206,7 @@
       (if #de "Einzeln aus dem Internet (dauert ewig)" "Single packages from the internet (takes ages)"))
     (default 0)))
 
-; ---- page 4: where from ------------------------------------------------------
+; ---- page 5: where from ------------------------------------------------------
 
 (set #b1 0) (set #b2 0) (set #b3 0) (set #b4 0) (set #b5 0) (set #b6 0)
 (set #b7 0) (set #b8 0) (set #b9 0) (set #b10 0) (set #b11 0)
@@ -275,7 +340,7 @@
 (if (not #o10) (set #m10 #n32))
 (if (not #o11) (set #m11 #n32))
 
-; ---- page 5: packages (one of three) -------------------------------------
+; ---- page 6: packages (one of three) -------------------------------------
 
 (set #pdef 0)
 (if (= #how 0)
@@ -312,7 +377,7 @@
       (cat (if #de "Alle Pakete, 547 MB" "All packages, 547 MB") #m2))
     (default #pdef)))
 
-; ---- page 6: languages ---------------------------------------------------------
+; ---- page 7: languages ---------------------------------------------------------
 
 (set #ldef 0)
 (if (= #how 0)
@@ -352,7 +417,7 @@
       (cat (if #de "Koreanisch, 138 MB" "Korean, 138 MB") #m9))
     (default #ldef)))
 
-; ---- page 7: fonts -------------------------------------------------------------
+; ---- page 8: fonts -------------------------------------------------------------
 
 (set #fdef 0)
 (if (= #how 0)
@@ -489,7 +554,7 @@
       (cat "Ticked, but not in the directory:" #skip "\n\nWe'll skip those. "
            "Download them and start this script again, and they're in."))))
 
-(if (AND (= #list "") (not #mchanged))
+(if (AND (= #list "") (not (OR #mchanged #archchanged)))
   (exit (if #de "Nichts angekreuzt, also nichts zu tun. Auch gut." "Nothing ticked, so nothing to do. Fine too.")))
 ; nothing ticked, but other memory settings: only the formats again
 (set #cmd (if (= #how 0) "bundle" "install"))
@@ -523,14 +588,14 @@
 (if (exists "T:tlinst-post") (delete "T:tlinst-post" (safe)))
 (set #rc
   (run
-    (cat "TeX:bin/m68k-amigaos/luahbtex --luaonly TeX:tlpkg/tlinst.lua" #repo
+    (cat "TeXBin:luahbtex --luaonly TeX:tlpkg/tlinst.lua" #repo
          " --post T:tlinst-post --log T:TeX-Install.log"
          (if (= #cmd "config") " config" (cat " --list T:TeX-Packages " #cmd))
          " >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")))
 (if (exists "T:tlinst-post")
   (
     (working (if #de "Baue Formate und Schriftenliste ..." "Building formats and font list ..."))
-    (run "TeX:bin/m68k-amigaos/tlunpack -sh T:tlinst-post >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")
+    (run "TeXBin:tlunpack -sh T:tlinst-post >\"CON:0/20/640/220/TeX Live/AUTO/CLOSE\"")
     (delete "T:tlinst-post" (safe))))
 
 (set #fmt 1)

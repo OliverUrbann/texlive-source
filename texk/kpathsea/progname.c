@@ -321,7 +321,7 @@ kpathsea_selfdir (kpathsea kpse, const_string argv0)
   string ret;
   string self = NULL;
 
-#if defined (__ixemul__)
+#if defined (TL_AMIGA_UNIXVIEW)
   ret = kpathsea_amiga_progdir ();
   if (ret)
     return ret;
@@ -499,7 +499,7 @@ kpathsea_set_program_name (kpathsea kpse,  const_string argv0,
     kpse->debug |= atoi (s);
   }
 
-#if defined (__ixemul__)
+#if defined (TL_AMIGA_UNIXVIEW)
   /* As on Windows: KPATHSEA_DEBUG_OUTPUT names a file for stderr.  The
      AmigaOS 3.1 Shell cannot redirect stderr (no *>), so this is the
      only way to get debug output into a file.  */
@@ -680,7 +680,7 @@ kpathsea_set_program_name (kpathsea kpse,  const_string argv0,
      since `prog' doesn't exists as a file, there's `prog.exe' instead.  */
 #ifndef WIN32
   sdir = kpathsea_selfdir (kpse, kpse->invocation_name);
-#if defined (__ixemul__)
+#if defined (TL_AMIGA_UNIXVIEW)
   /* The Amiga Shell has a command path but no PATH variable.  Unix code
      takes PATH for granted (the Lua libraries that LuaLaTeX loads call
      string functions on it), so provide one: the program's directory.  */
@@ -709,6 +709,18 @@ kpathsea_set_program_name (kpathsea kpse,  const_string argv0,
 
   kpse->invocation_short_name
     = xstrdup (xbasename (kpse->invocation_name));
+#if defined (TL_AMIGA_UNIXVIEW)
+  /* Started as "TeXBin:pdftex" or "Work:TeX/bin/tex": the name is after
+     the last colon (a colon would split $progname in paths).  */
+  {
+    string colon = strrchr (kpse->invocation_short_name, ':');
+    if (colon) {
+      string name = xstrdup (colon + 1);
+      free (kpse->invocation_short_name);
+      kpse->invocation_short_name = name;
+    }
+  }
+#endif
 
   if (progname) {
     kpse->program_name = xstrdup (progname);
