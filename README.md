@@ -1,35 +1,68 @@
-# TeX Live for AmigaOS 3
+# TeX Live for the Amiga
 
 This fork of [texlive-source](https://github.com/TeX-Live/texlive-source)
-ports TeX Live to classic AmigaOS 3.x (68020 or better, ixemul.library):
-pdfTeX, LuaTeX with HarfBuzz, TeX, BibTeX, MakeIndex. AmigaOS 4 and MorphOS
-are planned.
+brings TeX Live 2025 to AmigaOS 3.x (68020 or better), AmigaOS 4.1 and
+MorphOS, with native programs for each system: pdfTeX, LuaHBTeX, TeX,
+BibTeX and MakeIndex, ported from the original sources.
 
-**Download:** the
+## Getting started
+
+Download `TeXLive2025.lha` from the
 [releases page](https://github.com/OliverUrbann/texlive-source/releases)
-has a ready package with the programs, the complete texmf tree of TeX
-Live 2023 (all packages, fonts and languages, without documentation) and
-the formats. Unpack it anywhere, double-click `TeX-Shell`, and run
-`pdflatex`, `lualatex`, `bibtex`, `makeindex`.
+(also on Aminet), unpack it anywhere (`LhA x TeXLive2025.lha Work:`) and
+double-click `TeX-Shell` in the new drawer `TeX`. The first start builds
+the formats, after that you have a working LaTeX system: `pdflatex`,
+`lualatex`, `bibtex`, `makeindex`. It is a minimal one (LaTeX with the
+basic packages and fonts, English only), enough for simple documents.
 
-**Languages:** with `lualatex`, hyphenation for all 84 languages of TeX
-Live and babel's descriptions of more than 380 languages are included,
-and the tree has fonts for all common scripts. Further OpenType/TrueType
-fonts can be dropped into `TeX/texmf-local`.
+## More packages
 
-Status: tested in an emulator (FS-UAE, Kickstart 3.1, 68030) against the
-output of TeX Live on Linux; not yet tested on real hardware.
+The package bundles on the releases page upgrade it. Download only the
+ones you need, put them in one directory, double-click `Install-Packages`
+in the drawer `TeX`, choose "package bundles" and that directory. The
+installer unpacks them and builds the formats and LuaLaTeX's font list.
+Single packages can be added later in the TeX-Shell with
+`tlinst install <name>` (over the network from TeX Live's historic
+archive).
 
-- [amiga/README.amiga.md](amiga/README.amiga.md): what works, what is
-  missing, how it was done, how to build
+| Bundle | Size | Contents |
+|---|---|---|
+| `TeXLive2025-Paper.tar.xz` | 189 MB | for papers and theses: recommended and additional LaTeX packages, TikZ/pgfplots, mathematics/computer science, BibTeX styles, standard fonts |
+| `TeXLive2025-AllPackages.tar.xz` | 547 MB | everything except other languages and the extra fonts |
+| `TeXLive2025-European.tar.xz` | 11 MB | European languages in Latin script, with German |
+| `TeXLive2025-Cyrillic.tar.xz` | 67 MB | Cyrillic |
+| `TeXLive2025-Greek.tar.xz` | 65 MB | Greek |
+| `TeXLive2025-ArabicIndic.tar.xz` | 34 MB | Arabic, Hebrew, Indic and others |
+| `TeXLive2025-Chinese.tar.xz` | 133 MB | Chinese |
+| `TeXLive2025-Japanese.tar.xz` | 156 MB | Japanese (LuaLaTeX only) |
+| `TeXLive2025-Korean.tar.xz` | 138 MB | Korean |
+| `TeXLive2025-PopularFonts.tar.xz` | 52 MB | newtx, Libertinus, STIX2, Source Pro, Inconsolata, EB Garamond, kpfonts, MLModern, Iwona, FontAwesome |
+| `TeXLive2025-AllFonts.tar.xz` | 676 MB | all extra fonts |
+
+## Requirements
+
+AmigaOS 3.x with a 68020 or better (68030 and up recommended, a Vampire
+or an emulator with JIT is comfortable), AmigaOS 4.1 or MorphOS 3. The
+archive has the programs for all three systems; the TeX-Shell takes the
+right ones, and `Install-Packages` can delete the others.
+
+Memory: from 16 MB for small documents, 64 MB for big documents and
+European languages, 128 MB for LuaLaTeX, 256 MB for Chinese, Japanese,
+Korean or several scripts in one document; the installer detects the
+memory and sets TeX up for it. Disk space: about 3 times the size of the
+bundles you install.
+
+## More
+
 - [amiga/ReadMe](amiga/ReadMe): the user documentation in the package
   (German and English)
+- [amiga/README.amiga.md](amiga/README.amiga.md): what works, what is
+  missing, how it was ported, how to build
 - [README](README): the original TeX Live source README; the original
   README.md of TeX-Live/texlive-source follows below
 
-Everything specific to the Amiga is in `amiga/` and inside
-`#if defined (__ixemul__)` in the sources; nothing of TeX Live was
-removed.
+Everything specific to the Amiga is in `amiga/` and inside `#if`s for
+the Amiga systems in the sources; nothing of TeX Live was removed.
 
 ---
 
