@@ -47,11 +47,9 @@ package: `luahbtex` does all it does.
 
 AmigaOS 3: tested in FS-UAE (A1200, 68030/68882, Kickstart 3.1, ixemul
 80.1), with 16 to 256 MB (see the memory tiers below).
-AmigaOS 4.1 FE Update 3: tested in FS-UAE with QEMU-UAE (CyberStorm PPC
-128 MB plus 256 MB Zorro III, used as main memory with
-`BootLoader COMMANDLINE="NORAMPAGER"` in `S:Startup-Sequence`): first
-start with 96 MB free (tier 64, no LuaLaTeX) and with 373 MB free
-(tier 256, all formats and LuaLaTeX's font list), pdfLaTeX, LuaLaTeX.
+AmigaOS 4.1 FE Update 3: tested in FS-UAE with QEMU-UAE (CyberStorm PPC):
+first start with all formats and LuaLaTeX's font list, pdfLaTeX,
+LuaLaTeX.
 MorphOS 3.21: tested in QEMU (Pegasos II, 1 GB): first start with all
 formats and LuaLaTeX's font list, pdfLaTeX, LuaLaTeX. Not yet tested on real hardware.
 The final test run was made without the emulator's JIT compiler: with JIT,
@@ -277,7 +275,7 @@ memory <tier>` changes it and rebuilds the formats. Measured in FS-UAE
 |---|---|---|---|---|---|
 | 16 MB | 460000 | 640000 | 800000 | 30000 | LaTeX format (needs 435000 words), 10-page article |
 | 32 MB | 1500000 | 800000 | 1200000 | 100000 | papers with hyperref, siunitx, listings (880000 words) |
-| 64 MB | 3000000 | 1500000 | 2000000 | 600000 | European languages; 100-page thesis with `extra_mem_top` 1000000 (3.57 million words) |
+| 64 MB | 3000000 | 1500000 | 2000000 | 600000 | European languages; 100-page document with `extra_mem_top` 1000000 (3.57 million words) |
 | 128 MB | 3000000 (+2000000 at run time) | 2000000 | 2000000 | 1100000 | LuaLaTeX, all languages |
 | 256 MB | 5000000 (+2000000) | 4000000 | 4000000 | 1100000 | Chinese/Japanese/Korean |
 
