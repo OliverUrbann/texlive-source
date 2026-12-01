@@ -26,6 +26,8 @@
 /* AmigaOS 4 with clib4: AmigaDOS through the interfaces (IDOS->...);
    clib4 itself has a modern C library, only the Unix view of the file
    system has to be switched on.  */
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <proto/exec.h>
@@ -52,6 +54,93 @@ static void __attribute__ ((destructor))
 tl_amiga_requesters_back (void)
 {
   ((struct Process *) IExec->FindTask (NULL))->pr_WindowPtr = tl_amiga_old_windowptr;
+}
+
+/* ---- popen ------------------------------------------------------------ */
+/* clib4 2.5's popen hangs when the command fails ("Unknown command"):
+   luaotfload-tool asks "tput cols" for the terminal width and never
+   came back.  This one goes through a file in T:, as Amiga ports of
+   Unix programs did: for reading, the command runs at once with its
+   output into the file; for writing, the file collects the input and
+   the command runs at pclose.  pclose returns the command's return
+   code, like clib4's.  */
+struct tl_amiga_pipe {
+  FILE *f;
+  char name[48];
+  char *cmd;                    /* write mode: run at pclose */
+  int rc;
+  struct tl_amiga_pipe *next;
+};
+static struct tl_amiga_pipe *tl_amiga_pipes;
+
+static int
+tl_amiga_run (const char *cmd, const char *in, const char *out)
+{
+  BPTR i = IDOS->Open (in, MODE_OLDFILE);
+  BPTR o = IDOS->Open (out, MODE_NEWFILE);
+  int rc = -1;
+  if (i && o)
+    rc = IDOS->SystemTags (cmd, SYS_Input, i, SYS_Output, o,
+                           SYS_UserShell, TRUE, TAG_END);
+  if (i) IDOS->Close (i);
+  if (o) IDOS->Close (o);
+  return rc;
+}
+
+/* fopen with the Amiga name T:x in clib4's Unix view: /T/x */
+static FILE *
+tl_amiga_fopen_t (const char *name, const char *mode)
+{
+  char u[56];
+  snprintf (u, sizeof (u), "/T/%s", name + 2);
+  return fopen (u, mode);
+}
+
+FILE *
+tl_amiga_popen (const char *cmd, const char *mode)
+{
+  static unsigned count;
+  struct tl_amiga_pipe *p = calloc (1, sizeof (*p));
+  int w = mode && *mode == 'w';
+  if (!p)
+    return NULL;
+  snprintf (p->name, sizeof (p->name), "T:tl-pipe-%lx-%u",
+            (unsigned long) IExec->FindTask (NULL), ++count);
+  if (w) {
+    p->cmd = strdup (cmd);
+    p->f = p->cmd ? tl_amiga_fopen_t (p->name, "w") : NULL;
+  } else {
+    fflush (NULL);
+    p->rc = tl_amiga_run (cmd, "NIL:", p->name);
+    p->f = tl_amiga_fopen_t (p->name, "r");
+  }
+  if (!p->f) {
+    IDOS->Delete (p->name);
+    free (p->cmd);
+    free (p);
+    return NULL;
+  }
+  p->next = tl_amiga_pipes;
+  tl_amiga_pipes = p;
+  return p->f;
+}
+
+int
+tl_amiga_pclose (FILE *f)
+{
+  struct tl_amiga_pipe **pp, *p;
+  int rc;
+  for (pp = &tl_amiga_pipes; *pp && (*pp)->f != f; pp = &(*pp)->next)
+    ;
+  if (!(p = *pp))
+    return -1;
+  *pp = p->next;
+  fclose (f);
+  rc = p->cmd ? tl_amiga_run (p->cmd, p->name, "*") : p->rc;
+  IDOS->Delete (p->name);
+  free (p->cmd);
+  free (p);
+  return rc;
 }
 
 /* ---- Big allocations ------------------------------------------------- */

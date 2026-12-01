@@ -47,9 +47,11 @@ package: `luahbtex` does all it does.
 
 AmigaOS 3: tested in FS-UAE (A1200, 68030/68882, Kickstart 3.1, ixemul
 80.1), with 16 to 256 MB (see the memory tiers below).
-AmigaOS 4.1 FE Update 3: tested in FS-UAE with QEMU-UAE (CyberStorm PPC,
-135 MB, 96 MB free: tier 64): first start, pdfLaTeX; LuaLaTeX could not
-be tested there for lack of memory (`luahbtex --luaonly` works).
+AmigaOS 4.1 FE Update 3: tested in FS-UAE with QEMU-UAE (CyberStorm PPC
+128 MB plus 256 MB Zorro III, used as main memory with
+`BootLoader COMMANDLINE="NORAMPAGER"` in `S:Startup-Sequence`): first
+start with 96 MB free (tier 64, no LuaLaTeX) and with 373 MB free
+(tier 256, all formats and LuaLaTeX's font list), pdfLaTeX, LuaLaTeX.
 MorphOS 3.21: tested in QEMU (Pegasos II, 1 GB): first start with all
 formats and LuaLaTeX's font list, pdfLaTeX, LuaLaTeX. Not yet tested on real hardware.
 The final test run was made without the emulator's JIT compiler: with JIT,
@@ -393,7 +395,12 @@ AmigaOS 4 (clib4, a modern C library):
 
 - `amiga/clib4-fixes.h`: no `fork`, `telldir`/`seekdir` stubs,
   `_SC_PAGE_SIZE`, `hstrerror`; `sscanf` with `%X` (clib4 lacks it,
-  pdfTeX's ToUnicode code uses it) through `tl_clib4_sscanf`;
+  pdfTeX's ToUnicode code uses it) through `tl_clib4_sscanf`; `popen`
+  and `pclose` through a file in `T:` (`kpathsea/amiga.c`), because
+  clib4's `popen` hangs when the command fails (luaotfload-tool asks
+  `tput cols`); Lua's own conversion of hexadecimal floats
+  (`libs/lua53/lua53-src/src/luaconf.h`), because clib4's `strtod`
+  crashes on `0x1.8p+3` (luaotfload's font list holds such numbers);
 - `-athread=native` (libstdc++ needs the `__gthread` functions),
   `-D_LARGEFILE64_SOURCE`;
 - `kpathsea/amiga.c`: `enableUnixPaths()` (Unix view as with ixemul),

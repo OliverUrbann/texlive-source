@@ -72,7 +72,9 @@ Voraussetzungen
   Install-Packages fragt danach und löscht auf Wunsch die anderen.
   Speicher: ab 16 MB (siehe "Speicher" unten), LuaLaTeX ab 128 MB; OS 4
   und MorphOS brauchen selbst 30 bis 40 MB, gezählt wird dort der freie
-  Speicher.
+  Speicher. AmigaOS 4 Classic nimmt Zorro-III-Speicher (etwa im
+  Emulator) nur als Hauptspeicher, wenn in S:Startup-Sequence
+  BootLoader COMMANDLINE="NORAMPAGER" steht.
   Mitgeliefert werden ixemul.library 80.1 (für AmigaOS 3) und
   clib4.library (für AmigaOS 4) in TeX/Libs, die TeX-Shell findet sie
   dort. Liegt unter AmigaOS 3 in LIBS: eine ältere ixemul.library,
@@ -279,7 +281,9 @@ Requirements
   asks and deletes the others if you like.
   Memory: from 16 MB (see "Memory" below), LuaLaTeX from 128 MB; OS 4
   and MorphOS take 30 to 40 MB themselves, there the free memory is
-  counted.
+  counted. AmigaOS 4 Classic only uses Zorro III memory (in an emulator,
+  say) as main memory with BootLoader COMMANDLINE="NORAMPAGER" in
+  S:Startup-Sequence.
   ixemul.library 80.1 (for AmigaOS 3) and clib4.library (for AmigaOS 4)
   are included in TeX/Libs, the TeX-Shell finds them there. If on
   AmigaOS 3 LIBS: holds an older ixemul.library, the TeX-Shell says so;

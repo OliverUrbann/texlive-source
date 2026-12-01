@@ -615,7 +615,10 @@
 ** leave 'lua_strx2number' undefined and Lua will provide its own
 ** implementation.
 */
-#if !defined(LUA_USE_C89)
+/* AmigaOS 4: clib4 2.5's strtod crashes on hexadecimal floats such as
+   0x1.8p+3 (luaotfload's font list holds them), so Lua's own conversion
+   is used there.  */
+#if !defined(LUA_USE_C89) && !defined(__amigaos4__)
 #define lua_strx2number(s,p)		lua_str2number(s,p)
 #endif
 

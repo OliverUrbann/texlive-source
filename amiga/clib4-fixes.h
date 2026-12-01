@@ -25,6 +25,12 @@ int tl_clib4_sscanf (const char *str, const char *format, ...);
 #define sscanf tl_clib4_sscanf
 #endif
 
+/* clib4's popen hangs when the command fails; texk/kpathsea/amiga.c
+   has one through a file in T:.  The macros also rename the
+   declarations in <stdio.h>.  */
+#define popen tl_amiga_popen
+#define pclose tl_amiga_pclose
+
 /* No hstrerror (luasocket's message for resolver errors) */
 #define hstrerror(e) ((void) (e), "host name lookup failure")
 
